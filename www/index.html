@@ -612,6 +612,9 @@ function updateBackgroundKeepAlive() {
       silentAudioEl = new Audio(createSilentWavUrl());
       silentAudioEl.loop = true;
       silentAudioEl.volume = 0.01;
+      silentAudioEl.addEventListener('timeupdate', () => {
+        checkActiveTracksCompletion(Date.now());
+      });
     }
     if (silentAudioEl.paused) {
       silentAudioEl.play().catch(() => {});
@@ -1286,9 +1289,11 @@ setInterval(() => {
   let activeCount = 0;
   const nowMs = Date.now();
 
+function checkActiveTracksCompletion(nowMs = Date.now()) {
+  let count = 0;
   for (const [chId, rt] of players.entries()) {
     if (!rt.isPlaying) continue;
-    activeCount++;
+    count++;
     const found = findChannel(chId);
     if (!found) continue;
     const ch = found.channel;
@@ -1357,7 +1362,6 @@ setInterval(() => {
       }
     }
 
-    // Reliable Clip Timer Trigger (works automatically if clips exist and clipsActive is true)
     if (ch.clipsActive && !rt.activeClipAudio && ch.clips && ch.clips.length > 0) {
       for (const c of ch.clips) {
         const targetSec = Number(c.atSec) || 0;
@@ -1368,6 +1372,10 @@ setInterval(() => {
       }
     }
   }
+  return count;
+}
+
+  activeCount = checkActiveTracksCompletion(nowMs);
 
   if (activeCount > 0) {
     pagePlayedSeconds += 0.1;
