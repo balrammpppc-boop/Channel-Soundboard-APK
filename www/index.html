@@ -838,7 +838,9 @@ async function createOrGetPlayer(ch) {
     activeClipAudio: null,
     activeClipObj: null,
     crossfadeTriggered: false,
-    endedHandled: false
+    endedHandled: false,
+    lastSyncWallMs: Date.now(),
+    lastSyncAudioTime: 0
   };
 
   audio.addEventListener('ended', () => handleTrackEnded(ch.id));
@@ -925,6 +927,8 @@ async function playChannel(chId, opts = {}) {
   rt.crossfadeTriggered = false;
   rt.endedHandled = false;
   rt.isPlaying = true;
+  rt.lastSyncWallMs = Date.now();
+  rt.lastSyncAudioTime = rt.audio.currentTime || 0;
   primaryTrackId = chId;
 
   if (opts.manual) {
@@ -1051,6 +1055,8 @@ async function toggleChannelPlay(chId) {
       }
       rt.isPlaying = true;
       primaryTrackId = chId;
+      rt.lastSyncWallMs = Date.now();
+      rt.lastSyncAudioTime = rt.audio.currentTime || 0;
       updateChannelGain(findChannel(chId)?.channel, rt, true);
       rt.audio.play().catch(() => {});
       if (rt.activeClipAudio) rt.activeClipAudio.play().catch(() => {});
@@ -1198,6 +1204,34 @@ async function triggerClipForChannel(ch, rt, clipObj) {
 // ==================== MAIN TICK LOOP (100ms) ====================
 let lastLockscreenSyncMs = 0;
 
+function syncPlayingTrackWithWallClock(rt, ch, nowMs = Date.now()) {
+  if (!rt || !rt.isPlaying || !ch) return 0;
+  const dur = rt.audio.duration || ch.duration || 0;
+  let cur = rt.audio.currentTime || 0;
+  const elapsedSec = (nowMs - (rt.lastSyncWallMs || nowMs)) / 1000;
+
+  if (elapsedSec > 0.25) {
+    const rate = rt.audio.playbackRate || 1.0;
+    const expectedCur = (rt.lastSyncAudioTime || 0) + (elapsedSec * rate);
+    // If audio element lagged behind real elapsed time (common on lockscreen / background / silent tracks)
+    if (expectedCur - cur > 0.8) {
+      if (dur > 0 && expectedCur >= dur - 0.15) {
+        cur = dur;
+        try { rt.audio.currentTime = Math.max(0, dur - 0.05); } catch (e) {}
+      } else {
+        cur = dur > 0 ? Math.min(dur, expectedCur) : expectedCur;
+        try { rt.audio.currentTime = cur; } catch (e) {}
+        ch.clips.forEach(c => {
+          if ((Number(c.atSec) || 0) < cur) c.played = true;
+        });
+      }
+    }
+    rt.lastSyncWallMs = nowMs;
+    rt.lastSyncAudioTime = cur;
+  }
+  return cur;
+}
+
 setInterval(() => {
   let activeCount = 0;
   const nowMs = Date.now();
@@ -1208,7 +1242,7 @@ setInterval(() => {
     const found = findChannel(chId);
     if (!found) continue;
     const ch = found.channel;
-    const cur = rt.audio.currentTime || 0;
+    const cur = syncPlayingTrackWithWallClock(rt, ch, nowMs);
     const dur = rt.audio.duration || ch.duration || 0;
 
     if (chId === primaryTrackId && nowMs - lastLockscreenSyncMs >= 1000) {
@@ -1369,7 +1403,35 @@ async function checkScheduledTimers() {
 
 setInterval(checkScheduledTimers, 1500);
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) checkScheduledTimers();
+  if (!document.hidden) {
+    const nowMs = Date.now();
+    for (const [chId, rt] of players.entries()) {
+      if (rt.isPlaying) {
+        const found = findChannel(chId);
+        if (found) {
+          const cur = syncPlayingTrackWithWallClock(rt, found.channel, nowMs);
+          const dur = rt.audio.duration || found.channel.duration || 0;
+          if (dur > 0 && cur >= dur - 0.15 && !rt.endedHandled) {
+            if (state.endMode === 'continue' && !rt.crossfadeTriggered) {
+              const nextCh = getNextChannelInSequence(chId);
+              if (nextCh) {
+                rt.endedHandled = true;
+                rt.crossfadeTriggered = true;
+                stopChannel(chId, 0);
+                playChannel(nextCh.id, { manual: false });
+              }
+            } else {
+              handleTrackEnded(chId, false);
+            }
+          }
+        }
+      }
+    }
+    checkScheduledTimers();
+    renderChannels();
+    updateLeftControls();
+    drawWaveform();
+  }
 });
 
 // ==================== WAVEFORM DRAWING & SEEKING ====================
