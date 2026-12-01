@@ -837,7 +837,8 @@ async function createOrGetPlayer(ch) {
     fadeMultiplier: 1.0,
     activeClipAudio: null,
     activeClipObj: null,
-    crossfadeTriggered: false
+    crossfadeTriggered: false,
+    endedHandled: false
   };
 
   audio.addEventListener('ended', () => handleTrackEnded(ch.id));
@@ -922,6 +923,7 @@ async function playChannel(chId, opts = {}) {
 
   rt.duckFactor = 1.0;
   rt.crossfadeTriggered = false;
+  rt.endedHandled = false;
   rt.isPlaying = true;
   primaryTrackId = chId;
 
@@ -1110,6 +1112,8 @@ function handleTrackEnded(chId, fromCrossfade = false) {
   const found = findChannel(chId);
   const rt = players.get(chId);
   if (rt) {
+    if (rt.endedHandled && !fromCrossfade) return;
+    rt.endedHandled = true;
     rt.isPlaying = false;
     rt.duckFactor = 1.0;
     if (rt.activeClipAudio) {
@@ -1226,6 +1230,23 @@ setInterval(() => {
             position: Math.max(0, Math.min(cur, dur))
           });
         } catch (e) {}
+      }
+    }
+
+    if (dur > 0 && cur >= dur - 0.15 && !rt.endedHandled) {
+      if (state.endMode === 'continue' && !rt.crossfadeTriggered) {
+        const nextCh = getNextChannelInSequence(chId);
+        if (nextCh) {
+          rt.endedHandled = true;
+          rt.crossfadeTriggered = true;
+          stopChannel(chId, 0);
+          playChannel(nextCh.id, { manual: false });
+          continue;
+        }
+      }
+      if (dur - cur <= 0.05 || rt.audio.ended) {
+        handleTrackEnded(chId, false);
+        continue;
       }
     }
 
