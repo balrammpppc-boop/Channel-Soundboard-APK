@@ -598,25 +598,35 @@ function createSilentWavUrl() {
 function updateBackgroundKeepAlive() {
   const playingList = Array.from(players.values()).filter(p => p.isPlaying);
   const anyPlaying = playingList.length > 0;
+  const anyPausedWithTrack = !!primaryTrackId && players.has(primaryTrackId);
   const anyTimerPending = state.pages.some(p =>
     p.startTime || p.stopTime || p.channels.some(c => c.startTime || c.stopTime)
   );
 
   const badge = document.getElementById('statusBadge');
 
-  if (anyPlaying || anyTimerPending) {
+  // Keep silent audio alive while playing, paused with active track, or waiting on timer
+  // so Android does not suspend WebView/AudioContext when paused from lockscreen
+  if (anyPlaying || anyPausedWithTrack || anyTimerPending) {
     if (!silentAudioEl) {
       silentAudioEl = new Audio(createSilentWavUrl());
       silentAudioEl.loop = true;
       silentAudioEl.volume = 0.01;
     }
-    silentAudioEl.play().catch(() => {});
+    if (silentAudioEl.paused) {
+      silentAudioEl.play().catch(() => {});
+    }
 
     if (anyPlaying) {
       const firstCh = findChannel(playingList[0].chId)?.channel;
       const firstRt = players.get(playingList[0].chId);
       if (firstCh) updateMediaSession(firstCh, firstRt);
       if (badge) badge.textContent = 'Playing';
+    } else if (anyPausedWithTrack) {
+      if (badge) badge.textContent = 'Paused';
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'paused';
+      }
     } else if (anyTimerPending) {
       if (badge) badge.textContent = '⏰ Timer Active';
       if ('mediaSession' in navigator) {
@@ -644,7 +654,7 @@ function updateBackgroundKeepAlive() {
   }
 }
 
-function ensureAudioContext() {
+async function ensureAudioContext() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
@@ -685,14 +695,21 @@ function ensureAudioContext() {
     startKeepAlive();
   }
   if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
+    try {
+      await audioCtx.resume();
+    } catch (e) {}
   }
 }
 
 function applyAudioSettings() {
   if (!audioCtx) return;
-  masterGain.gain.value = state.masterVol / 100;
-  headsetGain.gain.value = state.headsetVol / 100;
+  const now = audioCtx.currentTime;
+  masterGain.gain.cancelScheduledValues(now);
+  masterGain.gain.setValueAtTime(state.masterVol / 100, now);
+
+  headsetGain.gain.cancelScheduledValues(now);
+  headsetGain.gain.setValueAtTime(state.headsetVol / 100, now);
+
   bassFilter.gain.value = state.settings.bassDb || 0;
   const gains = EQ_PRESETS[state.settings.eqPreset] || [0,0,0,0,0];
   eqFilters.forEach((f, i) => f.gain.value = gains[i]);
@@ -711,8 +728,8 @@ function startKeepAlive() {
   } catch (e) {}
 }
 
-function playTestBeep(isHeadset) {
-  ensureAudioContext();
+async function playTestBeep(isHeadset) {
+  await ensureAudioContext();
   const osc = audioCtx.createOscillator();
   const g = audioCtx.createGain();
   osc.frequency.value = isHeadset ? 880 : 520;
@@ -742,7 +759,7 @@ function formatTime(sec) {
 
 function parseTimeStr(str) {
   if (!str) return 0;
-  const parts = str.split(':').map(Number);
+  const parts = str.trim().split(':').map(Number);
   if (parts.length === 2) return (parts[0] || 0) * 60 + (parts[1] || 0);
   return Number(str) || 0;
 }
@@ -789,7 +806,7 @@ async function computeWaveformPeaks(blob) {
 // ==================== PLAYBACK ENGINE ====================
 async function createOrGetPlayer(ch) {
   if (players.has(ch.id)) return players.get(ch.id);
-  ensureAudioContext();
+  await ensureAudioContext();
   const blob = await getAudioBlob(ch.fileId);
   if (!blob) {
     showToast('ऑडियो फ़ाइल नहीं मिली');
@@ -799,6 +816,7 @@ async function createOrGetPlayer(ch) {
   const audio = new Audio(url);
   audio.crossOrigin = 'anonymous';
   audio.preload = 'auto';
+  audio.volume = 1.0;
 
   const source = audioCtx.createMediaElementSource(audio);
   const chGain = audioCtx.createGain();
@@ -827,16 +845,23 @@ async function createOrGetPlayer(ch) {
   return rt;
 }
 
-function updateChannelGain(ch, rt) {
-  if (!rt || !audioCtx) return;
+function updateChannelGain(ch, rt, immediate = false) {
+  if (!rt || !audioCtx || !ch) return;
   const base = ch.muted ? 0 : (ch.volume / 100);
-  rt.chGain.gain.setTargetAtTime(base * rt.duckFactor * rt.fadeMultiplier, audioCtx.currentTime, 0.03);
+  const targetVal = Math.max(0, Math.min(1.5, base * rt.duckFactor * rt.fadeMultiplier));
+  const now = audioCtx.currentTime;
+  rt.chGain.gain.cancelScheduledValues(now);
+  if (immediate) {
+    rt.chGain.gain.setValueAtTime(targetVal, now);
+  } else {
+    rt.chGain.gain.setTargetAtTime(targetVal, now, 0.04);
+  }
 }
 
 function fadeChannel(rt, ch, fromMult, toMult, durationSec, onComplete) {
   if (durationSec <= 0) {
     rt.fadeMultiplier = toMult;
-    updateChannelGain(ch, rt);
+    updateChannelGain(ch, rt, true);
     if (onComplete) onComplete();
     return;
   }
@@ -844,11 +869,11 @@ function fadeChannel(rt, ch, fromMult, toMult, durationSec, onComplete) {
   const stepMs = (durationSec * 1000) / steps;
   let step = 0;
   rt.fadeMultiplier = fromMult;
-  updateChannelGain(ch, rt);
+  updateChannelGain(ch, rt, true);
   const iv = setInterval(() => {
     step++;
     rt.fadeMultiplier = fromMult + ((toMult - fromMult) * (step / steps));
-    updateChannelGain(ch, rt);
+    updateChannelGain(ch, rt, true);
     if (step >= steps) {
       clearInterval(iv);
       if (onComplete) onComplete();
@@ -859,22 +884,18 @@ function fadeChannel(rt, ch, fromMult, toMult, durationSec, onComplete) {
 async function playChannel(chId, opts = {}) {
   const found = findChannel(chId);
   if (!found) return;
-  const { page, channel: ch } = found;
-  ensureAudioContext();
-  if (audioCtx && audioCtx.state === 'suspended') {
-    await audioCtx.resume().catch(() => {});
-  }
+  const { channel: ch } = found;
+  await ensureAudioContext();
+  applyAudioSettings();
+
   const rt = await createOrGetPlayer(ch);
   if (!rt) return;
 
+  // Enforce Multiplay OFF strictly across ALL pages
   if (!state.multiplay && !opts.isCrossfade) {
     const fadeOutSec = opts.manual ? state.settings.fadeSec : 0;
     for (const [otherId, otherRt] of players.entries()) {
       if (otherId !== chId && otherRt.isPlaying) {
-        const otherFound = findChannel(otherId);
-        if (state.pageMode === 'multiple' && otherFound && otherFound.page.id !== page.id) {
-          continue;
-        }
         stopChannel(otherId, fadeOutSec);
       }
     }
@@ -889,11 +910,17 @@ async function playChannel(chId, opts = {}) {
     rt.chGain.connect(bassFilter);
   }
 
-  if (rt.audio.ended || rt.audio.currentTime >= (rt.audio.duration - 0.1)) {
+  if (rt.audio.ended || (rt.audio.duration && rt.audio.currentTime >= (rt.audio.duration - 0.1))) {
     rt.audio.currentTime = 0;
     resetClipsForChannel(ch);
   }
 
+  // Reset clip flags when starting from beginning
+  if ((rt.audio.currentTime || 0) < 0.2) {
+    resetClipsForChannel(ch);
+  }
+
+  rt.duckFactor = 1.0;
   rt.crossfadeTriggered = false;
   rt.isPlaying = true;
   primaryTrackId = chId;
@@ -910,13 +937,20 @@ async function playChannel(chId, opts = {}) {
     fadeChannel(rt, ch, 0, 1, fadeInSec);
   } else {
     rt.fadeMultiplier = 1;
-    updateChannelGain(ch, rt);
+    updateChannelGain(ch, rt, true);
   }
 
   try {
+    rt.audio.volume = 1.0;
     await rt.audio.play();
   } catch (err) {
-    showToast('गीत चलाने के लिए स्क्रीन पर एक बार टैप करें या अनुमति दें');
+    // Fallback retry after resuming AudioContext
+    await ensureAudioContext();
+    try {
+      await rt.audio.play();
+    } catch (e2) {
+      showToast('गीत चलाने के लिए स्क्रीन पर एक बार टैप करें या अनुमति दें');
+    }
   }
   updateMediaSession(ch, rt);
   updateBackgroundKeepAlive();
@@ -970,8 +1004,9 @@ function stopChannel(chId, fadeSec = 0) {
     rt.activeClipAudio.pause();
     rt.activeClipAudio = null;
   }
+  rt.duckFactor = 1.0;
+
   if (found) {
-    found.channel.clipsActive = false;
     found.channel.clips.forEach(c => c.played = false);
   }
 
@@ -980,7 +1015,12 @@ function stopChannel(chId, fadeSec = 0) {
     rt.audio.currentTime = 0;
     rt.isPlaying = false;
     rt.fadeMultiplier = 1;
-    if (found) updateChannelGain(found.channel, rt);
+    rt.duckFactor = 1.0;
+    if (found) updateChannelGain(found.channel, rt, true);
+    if (primaryTrackId === chId) {
+      const nextActive = Array.from(players.values()).find(p => p.isPlaying);
+      primaryTrackId = nextActive ? nextActive.chId : null;
+    }
     updateBackgroundKeepAlive();
     renderChannels();
     updateLeftControls();
@@ -993,15 +1033,23 @@ function stopChannel(chId, fadeSec = 0) {
   }
 }
 
-function toggleChannelPlay(chId) {
+async function toggleChannelPlay(chId) {
   const rt = players.get(chId);
   if (rt && rt.isPlaying) {
     pauseChannel(chId);
   } else {
     if (rt && rt.audio.paused && rt.audio.currentTime > 0) {
-      ensureAudioContext();
+      await ensureAudioContext();
+      if (!state.multiplay) {
+        for (const [otherId, otherRt] of players.entries()) {
+          if (otherId !== chId && otherRt.isPlaying) {
+            stopChannel(otherId, 0);
+          }
+        }
+      }
       rt.isPlaying = true;
       primaryTrackId = chId;
+      updateChannelGain(findChannel(chId)?.channel, rt, true);
       rt.audio.play().catch(() => {});
       if (rt.activeClipAudio) rt.activeClipAudio.play().catch(() => {});
       const found = findChannel(chId);
@@ -1016,6 +1064,7 @@ function toggleChannelPlay(chId) {
 }
 
 function resetClipsForChannel(ch) {
+  if (!ch || !ch.clips) return;
   ch.clips.forEach(c => c.played = false);
 }
 
@@ -1062,13 +1111,13 @@ function handleTrackEnded(chId, fromCrossfade = false) {
   const rt = players.get(chId);
   if (rt) {
     rt.isPlaying = false;
+    rt.duckFactor = 1.0;
     if (rt.activeClipAudio) {
       rt.activeClipAudio.pause();
       rt.activeClipAudio = null;
     }
   }
   if (found) {
-    found.channel.clipsActive = false;
     found.channel.clips.forEach(c => c.played = false);
   }
 
@@ -1092,39 +1141,54 @@ function handleTrackEnded(chId, fromCrossfade = false) {
     }
   }
 
+  primaryTrackId = null;
   updateBackgroundKeepAlive();
   renderChannels();
   updateLeftControls();
 }
 
-// ==================== CLIPS ENGINE ====================
+// ==================== CLIPS ENGINE (With Reliable Fader Ducking) ====================
 async function triggerClipForChannel(ch, rt, clipObj) {
   clipObj.played = true;
-  ensureAudioContext();
+  await ensureAudioContext();
   const blob = await getAudioBlob(clipObj.fileId);
   if (!blob) return;
 
   const clipUrl = URL.createObjectURL(blob);
   const clipAudio = new Audio(clipUrl);
+  clipAudio.crossOrigin = 'anonymous';
+  clipAudio.volume = 1.0;
+
   const clipSrc = audioCtx.createMediaElementSource(clipAudio);
-  clipSrc.connect(bassFilter);
+  const clipGain = audioCtx.createGain();
+  clipGain.gain.value = 1.0;
+  clipSrc.connect(clipGain);
+  clipGain.connect(bassFilter);
 
   rt.activeClipAudio = clipAudio;
   rt.activeClipObj = clipObj;
 
-  const duckPct = state.settings.clipDuckPct ?? 35;
-  rt.duckFactor = Math.max(0, (100 - duckPct) / 100);
-  updateChannelGain(ch, rt);
+  // Reduce main fader song volume immediately according to duckPct setting
+  const duckPct = Number(state.settings.clipDuckPct ?? 35);
+  rt.duckFactor = Math.max(0.05, (100 - duckPct) / 100);
+  updateChannelGain(ch, rt, true);
 
-  clipAudio.onended = () => {
+  const restoreMainSongVolume = () => {
     rt.activeClipAudio = null;
     rt.activeClipObj = null;
     rt.duckFactor = 1.0;
-    updateChannelGain(ch, rt);
+    updateChannelGain(ch, rt, false);
     URL.revokeObjectURL(clipUrl);
   };
 
-  clipAudio.play().catch(() => {});
+  clipAudio.onended = restoreMainSongVolume;
+  clipAudio.onerror = restoreMainSongVolume;
+
+  try {
+    await clipAudio.play();
+  } catch (e) {
+    restoreMainSongVolume();
+  }
 }
 
 // ==================== MAIN TICK LOOP (100ms) ====================
@@ -1180,9 +1244,11 @@ setInterval(() => {
       }
     }
 
+    // Reliable Clip Timer Trigger (works automatically if clips exist and clipsActive is true)
     if (ch.clipsActive && !rt.activeClipAudio && ch.clips && ch.clips.length > 0) {
       for (const c of ch.clips) {
-        if (!c.played && cur >= c.atSec && cur <= c.atSec + 0.6) {
+        const targetSec = Number(c.atSec) || 0;
+        if (!c.played && cur >= targetSec && (cur - targetSec) <= 3.0) {
           triggerClipForChannel(ch, rt, c);
           break;
         }
@@ -1198,8 +1264,8 @@ setInterval(() => {
   drawWaveform();
 }, 100);
 
-// ==================== SCHEDULED TIMERS LOOP (Every 2s) ====================
-function checkScheduledTimers() {
+// ==================== SCHEDULED TIMERS LOOP (Every 1.5s) ====================
+async function checkScheduledTimers() {
   const now = new Date();
   const nowMins = now.getHours() * 60 + now.getMinutes();
 
@@ -1222,8 +1288,9 @@ function checkScheduledTimers() {
       if (st === 'trigger') {
         page.startTime = '';
         changed = true;
+        await ensureAudioContext();
         const firstSong = page.channels.find(c => !c.onlyAtTime && !c.startTime);
-        if (firstSong) playChannel(firstSong.id, { manual: true });
+        if (firstSong) playChannel(firstSong.id, { manual: false });
       } else if (st === 'expired') {
         page.startTime = '';
         changed = true;
@@ -1247,7 +1314,8 @@ function checkScheduledTimers() {
         if (st === 'trigger') {
           ch.startTime = '';
           changed = true;
-          playChannel(ch.id, { manual: true });
+          await ensureAudioContext();
+          playChannel(ch.id, { manual: false });
         } else if (st === 'expired') {
           ch.startTime = '';
           changed = true;
@@ -1278,7 +1346,7 @@ function checkScheduledTimers() {
   }
 }
 
-setInterval(checkScheduledTimers, 2000);
+setInterval(checkScheduledTimers, 1500);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) checkScheduledTimers();
 });
@@ -1344,7 +1412,7 @@ document.getElementById('waveformWrap').addEventListener('click', (e) => {
   rt.audio.currentTime = newTime;
 
   found.channel.clips.forEach(c => {
-    c.played = c.atSec < newTime;
+    c.played = (Number(c.atSec) || 0) < newTime;
   });
   drawWaveform();
 });
@@ -1359,7 +1427,7 @@ function seekPrimaryTrackToMs(posMs) {
   const targetSec = Math.max(0, Math.min(dur || posMs / 1000, posMs / 1000));
   rt.audio.currentTime = targetSec;
   found.channel.clips.forEach(c => {
-    c.played = c.atSec < targetSec;
+    c.played = (Number(c.atSec) || 0) < targetSec;
   });
   drawWaveform();
   if (window.AndroidLockscreen && typeof window.AndroidLockscreen.updateCard === 'function') {
@@ -1435,7 +1503,7 @@ function updateLeftControls() {
   const playingList = Array.from(players.values()).filter(p => p.isPlaying);
   const npBox = document.getElementById('nowPlayingBox');
   if (playingList.length === 0) {
-    npBox.textContent = 'Ready';
+    npBox.textContent = primaryTrackId ? (findChannel(primaryTrackId)?.channel?.name + ' (Paused)') : 'Ready';
   } else {
     const first = findChannel(playingList[0].chId)?.channel?.name || 'Playing';
     npBox.textContent = playingList.length > 1 ? `${first} +${playingList.length - 1}` : first;
@@ -1469,7 +1537,7 @@ function updatePageTotalTimerDisplay() {
   document.getElementById('btnPageTimer').textContent = `⏱ ${formatTime(pagePlayedSeconds)}/${formatTime(totalSec)}`;
 }
 
-// Drag & Drop support for Page Tabs (both HTML5 drag and touch drag)
+// Drag & Drop support for Page Tabs
 let draggedPageIdx = null;
 let touchDraggedPageIdx = null;
 
@@ -1508,7 +1576,6 @@ function renderPages() {
       draggedPageIdx = null;
     };
 
-    // Touch drag for Android/WebView page reordering
     let touchStartX = 0;
     let movedDuringTouch = false;
     btn.addEventListener('touchstart', (e) => {
@@ -1610,7 +1677,7 @@ function renderChannels() {
     if (ch.muted) muteBtn.classList.add('danger');
     muteBtn.onclick = () => {
       ch.muted = !ch.muted;
-      if (rt) updateChannelGain(ch, rt);
+      if (rt) updateChannelGain(ch, rt, true);
       saveState();
       renderChannels();
     };
@@ -1654,7 +1721,7 @@ function renderChannels() {
     fader.oninput = (e) => {
       ch.volume = Number(e.target.value);
       volTxt.textContent = `${ch.volume}%`;
-      if (rt) updateChannelGain(ch, rt);
+      if (rt) updateChannelGain(ch, rt, true);
       saveState();
     };
     faderWrap.append(trackBox, volTxt);
@@ -1865,8 +1932,8 @@ function openChannelModal(ch) {
     {
       label: 'Save',
       cls: 'active',
-      onClick: () => {
-        ensureAudioContext();
+      onClick: async () => {
+        await ensureAudioContext();
         ch.name = wrap.querySelector('#mChName').value.trim() || ch.name;
         ch.startTime = wrap.querySelector('#mChStart').value;
         ch.stopTime = wrap.querySelector('#mChStop').value;
@@ -1930,6 +1997,7 @@ function openClipsModal(ch) {
   listDiv.style.gap = '6px';
 
   let previewAudio = null;
+  const timeInputs = [];
 
   ch.clips.forEach((clip, idx) => {
     const row = document.createElement('div');
@@ -1961,18 +2029,23 @@ function openClipsModal(ch) {
     timeInp.style.width = '58px';
     timeInp.placeholder = 'm:ss';
     timeInp.value = formatTime(clip.atSec || 0);
+    timeInp.oninput = () => {
+      clip.atSec = parseTimeStr(timeInp.value);
+      clip.played = false;
+    };
     timeInp.onchange = () => {
       clip.atSec = parseTimeStr(timeInp.value);
-      ch.clipsActive = false;
+      clip.played = false;
       saveState();
     };
+    timeInputs.push({ clip, inp: timeInp });
 
     const delBtn = document.createElement('button');
     delBtn.textContent = '✕';
     delBtn.onclick = async () => {
       await deleteAudioBlob(clip.fileId);
       ch.clips.splice(idx, 1);
-      ch.clipsActive = false;
+      ch.clipsActive = ch.clips.length > 0;
       saveState();
       openClipsModal(ch);
       renderChannels();
@@ -1990,8 +2063,12 @@ function openClipsModal(ch) {
       cls: 'active',
       onClick: () => {
         if (previewAudio) previewAudio.pause();
-        ch.clips.sort((a, b) => a.atSec - b.atSec);
-        ch.clips.forEach(c => c.played = false);
+        // Read latest values from all time inputs before saving
+        timeInputs.forEach(({ clip, inp }) => {
+          clip.atSec = parseTimeStr(inp.value);
+          clip.played = false;
+        });
+        ch.clips.sort((a, b) => (Number(a.atSec) || 0) - (Number(b.atSec) || 0));
         ch.clipsActive = ch.clips.length > 0;
         saveState();
         closeModal();
@@ -2019,7 +2096,7 @@ document.getElementById('clipFileInput').addEventListener('change', async (e) =>
       played: false
     });
   }
-  found.channel.clipsActive = false;
+  found.channel.clipsActive = true;
   e.target.value = '';
   saveState();
   openClipsModal(found.channel);
@@ -2090,8 +2167,8 @@ function openPageSettingsModal(page) {
     {
       label: 'Save',
       cls: 'active',
-      onClick: () => {
-        ensureAudioContext();
+      onClick: async () => {
+        await ensureAudioContext();
         page.name = wrap.querySelector('#pName').value.trim() || page.name;
         page.startTime = wrap.querySelector('#pStart').value;
         page.stopTime = wrap.querySelector('#pStop').value;
@@ -2281,6 +2358,8 @@ document.getElementById('btnPlayPauseAll').onclick = () => {
     playing.forEach(p => pauseChannel(p.chId));
   } else if (window._lastPausedIds && window._lastPausedIds.length > 0) {
     window._lastPausedIds.forEach(id => toggleChannelPlay(id));
+  } else if (primaryTrackId && players.has(primaryTrackId)) {
+    toggleChannelPlay(primaryTrackId);
   } else {
     const first = getActivePage().channels[0];
     if (first) playChannel(first.id, { manual: true });
