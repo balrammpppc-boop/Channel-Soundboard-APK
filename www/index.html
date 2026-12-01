@@ -696,7 +696,10 @@ async function ensureAudioContext() {
   }
   if (audioCtx.state === 'suspended') {
     try {
-      await audioCtx.resume();
+      await Promise.race([
+        audioCtx.resume(),
+        new Promise((resolve) => setTimeout(resolve, 250))
+      ]);
     } catch (e) {}
   }
 }
@@ -844,6 +847,26 @@ async function createOrGetPlayer(ch) {
   };
 
   audio.addEventListener('ended', () => handleTrackEnded(ch.id));
+  audio.addEventListener('timeupdate', () => {
+    const curRt = players.get(ch.id);
+    const curFound = findChannel(ch.id);
+    if (!curRt || !curRt.isPlaying || !curFound || curRt.endedHandled) return;
+    const curT = syncPlayingTrackWithWallClock(curRt, curFound.channel, Date.now());
+    const durT = curRt.audio.duration || curFound.channel.duration || 0;
+    if (durT > 0 && curT >= durT - 0.15) {
+      if (state.endMode === 'continue' && !curRt.crossfadeTriggered) {
+        const nextCh = getNextChannelInSequence(ch.id);
+        if (nextCh) {
+          curRt.endedHandled = true;
+          curRt.crossfadeTriggered = true;
+          stopChannel(ch.id, 0);
+          playChannel(nextCh.id, { manual: false });
+        }
+      } else {
+        handleTrackEnded(ch.id, false);
+      }
+    }
+  });
   players.set(ch.id, rt);
   return rt;
 }
@@ -888,6 +911,11 @@ async function playChannel(chId, opts = {}) {
   const found = findChannel(chId);
   if (!found) return;
   const { channel: ch } = found;
+
+  // Immediately set primaryTrackId & lockscreen card so lockscreen reflects transition right away
+  primaryTrackId = chId;
+  updateMediaSession(ch, players.get(chId) || null);
+
   await ensureAudioContext();
   applyAudioSettings();
 
@@ -1264,6 +1292,14 @@ setInterval(() => {
             position: Math.max(0, Math.min(cur, dur))
           });
         } catch (e) {}
+      }
+    }
+
+    if (dur > 0 && (dur - cur) <= 3.0 && (dur - cur) > 0.15 && state.endMode === 'continue' && !rt._nextPrewarmed) {
+      rt._nextPrewarmed = true;
+      const preNext = getNextChannelInSequence(chId);
+      if (preNext && !players.has(preNext.id)) {
+        createOrGetPlayer(preNext).catch(() => {});
       }
     }
 
