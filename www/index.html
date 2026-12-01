@@ -843,7 +843,9 @@ async function createOrGetPlayer(ch) {
     crossfadeTriggered: false,
     endedHandled: false,
     lastSyncWallMs: Date.now(),
-    lastSyncAudioTime: 0
+    lastSyncAudioTime: 0,
+    trackStartWallMs: Date.now(),
+    trackEndWallMs: 0
   };
 
   audio.addEventListener('ended', () => handleTrackEnded(ch.id));
@@ -955,8 +957,13 @@ async function playChannel(chId, opts = {}) {
   rt.crossfadeTriggered = false;
   rt.endedHandled = false;
   rt.isPlaying = true;
-  rt.lastSyncWallMs = Date.now();
-  rt.lastSyncAudioTime = rt.audio.currentTime || 0;
+  const nowPlayMs = Date.now();
+  const estDurSec = rt.audio.duration || ch.duration || 0;
+  const curStartSec = rt.audio.currentTime || 0;
+  rt.lastSyncWallMs = nowPlayMs;
+  rt.lastSyncAudioTime = curStartSec;
+  rt.trackStartWallMs = nowPlayMs - Math.round(curStartSec * 1000);
+  rt.trackEndWallMs = estDurSec > 0 ? rt.trackStartWallMs + Math.round(estDurSec * 1000) : 0;
   primaryTrackId = chId;
 
   if (opts.manual) {
@@ -1235,13 +1242,28 @@ let lastLockscreenSyncMs = 0;
 function syncPlayingTrackWithWallClock(rt, ch, nowMs = Date.now()) {
   if (!rt || !rt.isPlaying || !ch) return 0;
   const dur = rt.audio.duration || ch.duration || 0;
+  if (dur > 0 && (!rt.trackEndWallMs || rt.trackEndWallMs <= 0)) {
+    const baseStart = rt.trackStartWallMs || (nowMs - Math.round((rt.audio.currentTime || 0) * 1000));
+    rt.trackStartWallMs = baseStart;
+    rt.trackEndWallMs = baseStart + Math.round(dur * 1000);
+  }
   let cur = rt.audio.currentTime || 0;
   const elapsedSec = (nowMs - (rt.lastSyncWallMs || nowMs)) / 1000;
 
+  if (dur > 0 && rt.trackEndWallMs > 0 && nowMs >= rt.trackEndWallMs - 150) {
+    cur = dur;
+    try { rt.audio.currentTime = Math.max(0, dur - 0.05); } catch (e) {}
+    rt.lastSyncWallMs = nowMs;
+    rt.lastSyncAudioTime = cur;
+    return cur;
+  }
+
   if (elapsedSec > 0.25) {
     const rate = rt.audio.playbackRate || 1.0;
-    const expectedCur = (rt.lastSyncAudioTime || 0) + (elapsedSec * rate);
-    // If audio element lagged behind real elapsed time (common on lockscreen / background / silent tracks)
+    const expectedFromEnd = (dur > 0 && rt.trackEndWallMs > 0)
+      ? Math.max(0, dur - ((rt.trackEndWallMs - nowMs) / 1000))
+      : ((rt.lastSyncAudioTime || 0) + (elapsedSec * rate));
+    const expectedCur = Math.max((rt.lastSyncAudioTime || 0) + (elapsedSec * rate), expectedFromEnd);
     if (expectedCur - cur > 0.8) {
       if (dur > 0 && expectedCur >= dur - 0.15) {
         cur = dur;
