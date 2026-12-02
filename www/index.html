@@ -39,7 +39,7 @@ svg{display:block;fill:currentColor}
 #pp svg{width:22px;height:22px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .g2 button,#en,#clr,#stb{height:28px;border:1px solid var(--bd);background:transparent;border-radius:14px;font-size:12px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
-#en{width:100%;appearance:none;-webkit-appearance:none;text-align:center;text-align:last:center;background:var(--bg)}
+#en{width:100%;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;background:var(--bg)}
 [aria-pressed="true"]{background:var(--ac)!important;color:var(--on)!important;border-color:var(--ac)!important}
 .ar{display:flex;gap:6px;align-items:center}
 #tt{flex:1;min-width:0;font-size:11px;color:var(--mu);white-space:nowrap;cursor:pointer}
@@ -82,7 +82,7 @@ svg{display:block;fill:currentColor}
 #pg{flex:none;display:flex;gap:6px;padding:6px 8px 0;overflow-x:auto}
 #pg button{flex:none;height:28px;padding:0 12px;border:1px solid var(--bd);background:transparent;border-radius:14px;font-size:12px;white-space:nowrap}
 #ch{overflow:auto}
-#pm{width:100%;height:28px;border:1px solid var(--bd);border-radius:14px;font-size:12px;padding:0 8px;color:var(--tx);appearance:none;-webkit-appearance:none;text-align:center;text-align:last:center;background:var(--bg)}
+#pm{width:100%;height:28px;border:1px solid var(--bd);border-radius:14px;font-size:12px;padding:0 8px;color:var(--tx);appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;background:var(--bg)}
 .nb{font-size:11px;font-weight:700;color:var(--ac);min-height:13px}
 .du{font-size:9.5px;line-height:11px;text-align:center;white-space:normal;word-break:break-all}
 .cb,.cu{height:22px;border:0;border-radius:11px;background:var(--dk);font-size:10.5px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -226,7 +226,7 @@ function start(s,ms){
  const a=mk(s);if(ctx&&ctx.state!=='running')ctx.resume();
  a._out=false;a._xfd=false;if(a.paused)sv(a,0);
  if(a.currentTime<1)(s.clips||[]).forEach(c=>{c._pd=false});
- (a._sk||Promise.resolve()).then(()=>a.play()).catch(()=>{});fade(a,()=>ev(s),ms==null?FD():ms,null);cur=s;ui();
+ (a._sk||Promise.resolve()).then(()=>a.play()).catch(()=>{});fade(a,()=>ev(s),ms==null?FD():ms,null);cur=s;ui();setTimeout(msu,120);
  if(mode===2)setTimeout(()=>{const n=nextPick(s);if(n)mk(n)},400);   // get the next song ready, so it can start without a gap
 }
 function out(a,D,cb){a._out=true;fade(a,()=>0,D||FD(),()=>{a.pause();a._out=false;if(cb)cb()})}
@@ -376,7 +376,24 @@ function tu(){
 }
 function msu(){
  if(!('mediaSession' in navigator))return;
- try{const m=navigator.mediaSession;if(kaOn&&!al()){m.metadata=new MediaMetadata({title:'Waiting for scheduled start',artist:'Channel Soundboard'});m.playbackState='playing';return}m.metadata=cur?new MediaMetadata({title:cur.name,artist:'Channel Soundboard'}):null;m.playbackState=al()?'playing':'paused'}catch(e){}
+ try{
+  const m=navigator.mediaSession;
+  const activeSong=cur&&(A.get(cur.id)&&!A.get(cur.id).paused)?cur:[...A.values()].find(x=>!x.paused)?[...A.values()].find(x=>!x.paused)._s:null;
+  const showSong=activeSong||cur;
+  if(showSong){
+   m.metadata=new MediaMetadata({title:showSong.name,artist:'Channel Soundboard',album:(pages.find(p=>p.id===(showSong.pg||1))||{}).name||''});
+  }else if(kaOn){
+   m.metadata=new MediaMetadata({title:'Waiting for scheduled start',artist:'Channel Soundboard'});
+  }else{
+   m.metadata=null;
+  }
+  const playingNow=al()||kaOn||(typeof bgOn!=='undefined'&&bgOn);
+  m.playbackState=playingNow?'playing':'paused';
+  const a=showSong&&A.get(showSong.id);
+  if(a&&a.duration&&isFinite(a.duration)&&m.setPositionState){
+   m.setPositionState({duration:a.duration,position:Math.max(0,Math.min(a.currentTime||0,a.duration)),playbackRate:a.paused?0:1});
+  }
+ }catch(e){}
 }
 if('mediaSession' in navigator){
  const m=navigator.mediaSession,h=(n,f)=>{try{m.setActionHandler(n,f)}catch(e){}};
@@ -544,7 +561,7 @@ function kaSync(){
  }catch(e){kaOn=false}
  if(was!==kaOn)msu();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sweep()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sweep();msu()});
 function sweep(){tick();sched();kaSync()}
 setInterval(sweep,1000);
 /* Sheets (timer, equalizer, channel menu, sound device) */
