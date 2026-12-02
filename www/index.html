@@ -969,7 +969,18 @@ async function createOrGetPlayer(ch) {
           curRt.endedHandled = true;
           curRt.crossfadeTriggered = true;
           stopChannel(ch.id, 0);
-          playChannel(nextCh.id, { manual: false });
+          const nextRt = players.get(nextCh.id);
+          if (nextRt) {
+            prepareAndStartPlayerSync(nextCh, nextRt, nextCh.id, { manual: false });
+            updateMediaSession(nextCh, nextRt);
+            updateBackgroundKeepAlive();
+            const upcoming = getNextChannelInSequence(nextCh.id, true);
+            if (upcoming && !players.has(upcoming.id)) {
+              createOrGetPlayer(upcoming).catch(() => {});
+            }
+          } else {
+            playChannel(nextCh.id, { manual: false });
+          }
         }
       } else {
         handleTrackEnded(ch.id, false);
@@ -1320,13 +1331,32 @@ function handleTrackEnded(chId, fromCrossfade = false) {
   }
 
   if (state.endMode === 'repeat') {
-    playChannel(chId, { manual: false });
+    if (found && rt) {
+      prepareAndStartPlayerSync(found.channel, rt, chId, { manual: false });
+      updateMediaSession(found.channel, rt);
+      updateBackgroundKeepAlive();
+    } else {
+      playChannel(chId, { manual: false });
+    }
     return;
   }
 
   if (state.endMode === 'continue' && !fromCrossfade) {
     const nextCh = getNextChannelInSequence(chId);
     if (nextCh) {
+      const nextRt = players.get(nextCh.id);
+      if (nextRt) {
+        prepareAndStartPlayerSync(nextCh, nextRt, nextCh.id, { manual: false });
+        updateMediaSession(nextCh, nextRt);
+        updateBackgroundKeepAlive();
+        const upcoming = getNextChannelInSequence(nextCh.id, true);
+        if (upcoming && !players.has(upcoming.id)) {
+          createOrGetPlayer(upcoming).catch(() => {});
+        }
+        renderChannels();
+        updateLeftControls();
+        return;
+      }
       playChannel(nextCh.id, { manual: false });
       return;
     }
@@ -1487,7 +1517,18 @@ function checkActiveTracksCompletion(nowMs = Date.now()) {
           rt.endedHandled = true;
           rt.crossfadeTriggered = true;
           stopChannel(chId, 0);
-          playChannel(nextCh.id, { manual: false });
+          const nextRt = players.get(nextCh.id);
+          if (nextRt) {
+            prepareAndStartPlayerSync(nextCh, nextRt, nextCh.id, { manual: false });
+            updateMediaSession(nextCh, nextRt);
+            updateBackgroundKeepAlive();
+            const upcoming = getNextChannelInSequence(nextCh.id, true);
+            if (upcoming && !players.has(upcoming.id)) {
+              createOrGetPlayer(upcoming).catch(() => {});
+            }
+          } else {
+            playChannel(nextCh.id, { manual: false });
+          }
           continue;
         }
       }
@@ -1802,12 +1843,7 @@ function applyTheme() {
 function updateLeftControls() {
   const playingList = Array.from(players.values()).filter(p => p.isPlaying);
   const npBox = document.getElementById('nowPlayingBox');
-  if (playingList.length === 0) {
-    npBox.textContent = primaryTrackId ? (findChannel(primaryTrackId)?.channel?.name + ' (Paused)') : 'Balram Sevak';
-  } else {
-    const first = findChannel(playingList[0].chId)?.channel?.name || 'Playing';
-    npBox.textContent = playingList.length > 1 ? `${first} +${playingList.length - 1}` : first;
-  }
+  npBox.textContent = playingList.length > 0 ? 'Playing' : '';
 
   const playMainBtn = document.getElementById('btnPlayPauseAll');
   playMainBtn.textContent = playingList.length > 0 ? '⏸' : '▶';
