@@ -1,0 +1,128 @@
+name: Build Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install tools
+        run: npm install --no-audit --no-fund
+      - name: Add the Android project
+        run: npx cap add android
+      - name: Make the app icon
+        continue-on-error: true
+        run: npx capacitor-assets generate --android --iconBackgroundColor '#13151a' --iconBackgroundColorDark '#13151a'
+      - name: Copy the app files into Android
+        run: npx cap sync android
+      - name: Add POST_NOTIFICATIONS permission
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.POST_NOTIFICATIONS" "$MANIFEST"; then
+            sed -i 's/<uses-permission android:name="android.permission.INTERNET"\/>/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/>/' "$MANIFEST"
+          fi
+      - name: Keep the app inside the screen edges and configure notifications
+        run: |
+          D=android/app/src/main/java/com/balramsevak/channelsoundboard
+          cat > $D/MainActivity.java <<'JAVA'
+          package com.balramsevak.channelsoundboard;
+
+          import android.Manifest;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.content.pm.PackageManager;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.View;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              public static final String MEDIA_CHANNEL_ID = "cs_media_channel";
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  createMediaNotificationChannel();
+                  requestNotificationPermissionIfNeeded();
+
+                  View root = findViewById(android.R.id.content);
+                  ViewCompat.setOnApplyWindowInsetsListener(root, (v, windowInsets) -> {
+                      Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                      v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                      return WindowInsetsCompat.CONSUMED;
+                  });
+                  ViewCompat.requestApplyInsets(root);
+              }
+
+              private void createMediaNotificationChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel channel = new NotificationChannel(
+                          MEDIA_CHANNEL_ID,
+                          "Channel Soundboard Playback",
+                          NotificationManager.IMPORTANCE_LOW
+                      );
+                      channel.setDescription("Lockscreen and background playback controls");
+                      channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                      NotificationManager manager = getSystemService(NotificationManager.class);
+                      if (manager != null) {
+                          manager.createNotificationChannel(channel);
+                      }
+                  }
+              }
+
+              private void requestNotificationPermissionIfNeeded() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                              != PackageManager.PERMISSION_GRANTED) {
+                          ActivityCompat.requestPermissions(
+                              this,
+                              new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                              1001
+                          );
+                      }
+                  }
+              }
+          }
+          JAVA
+      - name: Give every build a higher version number
+        run: |
+          sed -i "s/versionCode 1/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
+          sed -i "s/versionName "1.0"/versionName "11.${GITHUB_RUN_NUMBER}"/" android/app/build.gradle
+      - name: Use the fixed signing key
+        run: |
+          mkdir -p ~/.android
+          cp debug.keystore ~/.android/debug.keystore
+      - name: Build the APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Name the file
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ChannelSoundboard.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChannelSoundboard-APK
+          path: ChannelSoundboard.apk
+      - name: Publish on the Releases page
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ChannelSoundboard.apk
