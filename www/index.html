@@ -594,6 +594,16 @@ function saveState() {
 }
 
 const players = new Map();
+const audioUrlCache = new Map(); // fileId -> objectURL (keeps audio ready on lockscreen without IndexedDB delay)
+
+async function getCachedAudioUrl(fileId) {
+  if (audioUrlCache.has(fileId)) return audioUrlCache.get(fileId);
+  const blob = await getAudioBlob(fileId);
+  if (!blob) return null;
+  const url = URL.createObjectURL(blob);
+  audioUrlCache.set(fileId, url);
+  return url;
+}
 let primaryTrackId = null;
 let pagePlayedSeconds = 0;
 let shufflePlayedSet = new Set();
@@ -889,12 +899,11 @@ async function computeWaveformPeaksBackground(chId, blob) {
 async function createOrGetPlayer(ch) {
   if (players.has(ch.id)) return players.get(ch.id);
   await ensureAudioContext();
-  const blob = await getAudioBlob(ch.fileId);
-  if (!blob) {
+  const url = await getCachedAudioUrl(ch.fileId);
+  if (!url) {
     showToast('ऑडियो फ़ाइल नहीं मिली');
     return null;
   }
-  const url = URL.createObjectURL(blob);
   const audio = new Audio(url);
   audio.crossOrigin = 'anonymous';
   audio.preload = 'auto';
@@ -1016,20 +1025,7 @@ function fadeChannel(rt, ch, fromMult, toMult, durationSec, onComplete) {
   }, stepMs);
 }
 
-async function playChannel(chId, opts = {}) {
-  const found = findChannel(chId);
-  if (!found) return;
-  const { channel: ch } = found;
-
-  primaryTrackId = chId;
-  updateMediaSession(ch, players.get(chId) || null);
-
-  await ensureAudioContext();
-  applyAudioSettings();
-
-  const rt = await createOrGetPlayer(ch);
-  if (!rt) return;
-
+function prepareAndStartPlayerSync(ch, rt, chId, opts = {}) {
   if (!state.multiplay && !opts.isCrossfade) {
     const fadeOutSec = opts.manual ? state.settings.fadeSec : 0;
     for (const [otherId, otherRt] of players.entries()) {
@@ -1039,17 +1035,19 @@ async function playChannel(chId, opts = {}) {
     }
   }
 
-  if (rt.webAudioRouted && rt.chGain) {
+  if (rt.webAudioRouted && rt.chGain && audioCtx && audioCtx.state === 'running') {
     try {
       rt.chGain.disconnect();
       rt.chGain.connect(bassFilter);
     } catch (e) {}
   }
 
-  if (rt.audio.ended || (rt.audio.duration && rt.audio.currentTime >= (rt.audio.duration - 0.1))) {
-    rt.audio.currentTime = 0;
-    resetClipsForChannel(ch);
-  }
+  try {
+    if (rt.audio.ended || (rt.audio.duration && rt.audio.currentTime >= (rt.audio.duration - 0.15))) {
+      rt.audio.currentTime = 0;
+      resetClipsForChannel(ch);
+    }
+  } catch (e) {}
 
   if ((rt.audio.currentTime || 0) < 0.2) {
     resetClipsForChannel(ch);
@@ -1058,6 +1056,7 @@ async function playChannel(chId, opts = {}) {
   rt.duckFactor = 1.0;
   rt.crossfadeTriggered = false;
   rt.endedHandled = false;
+  rt._nextPrewarmed = false;
   rt.isPlaying = true;
   const nowPlayMs = Date.now();
   const estDurSec = rt.audio.duration || ch.duration || 0;
@@ -1083,22 +1082,59 @@ async function playChannel(chId, opts = {}) {
     updateChannelGain(ch, rt, true);
   }
 
-  try {
-    if (rt.webAudioRouted && audioCtx && audioCtx.state === 'running') {
-      rt.audio.volume = 1.0;
-    } else {
-      updateChannelGain(ch, rt, true);
-    }
-    await rt.audio.play();
-  } catch (err) {
-    await ensureAudioContext();
+  if (rt.webAudioRouted && audioCtx && audioCtx.state === 'running') {
+    rt.audio.volume = 1.0;
+  } else {
     updateChannelGain(ch, rt, true);
-    try {
-      await rt.audio.play();
-    } catch (e2) {
-      showToast('गीत चलाने के लिए स्क्रीन पर टैप करें');
-    }
   }
+
+  const playPromise = rt.audio.play();
+  if (playPromise && typeof playPromise.catch === 'function') {
+    playPromise.catch(() => {
+      if (audioCtx && audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
+      updateChannelGain(ch, rt, true);
+      rt.audio.play().catch(() => {});
+    });
+  }
+}
+
+async function playChannel(chId, opts = {}) {
+  const found = findChannel(chId);
+  if (!found) return;
+  const { channel: ch } = found;
+
+  primaryTrackId = chId;
+  updateMediaSession(ch, players.get(chId) || null);
+
+  // If player already exists, start playback SYNCHRONOUSLY immediately so lockscreen never drops audio!
+  const existingRt = players.get(chId);
+  if (existingRt) {
+    prepareAndStartPlayerSync(ch, existingRt, chId, opts);
+    if (audioCtx && audioCtx.state !== 'running') {
+      audioCtx.resume().then(() => syncAllChannelsOutputRouting()).catch(() => {});
+    }
+    if (state.endMode === 'continue') {
+      const upcoming = getNextChannelInSequence(chId, true);
+      if (upcoming && !players.has(upcoming.id)) {
+        createOrGetPlayer(upcoming).catch(() => {});
+      }
+    }
+    updateMediaSession(ch, existingRt);
+    updateBackgroundKeepAlive();
+    renderChannels();
+    updateLeftControls();
+    return;
+  }
+
+  await ensureAudioContext();
+  applyAudioSettings();
+
+  const rt = await createOrGetPlayer(ch);
+  if (!rt) return;
+
+  prepareAndStartPlayerSync(ch, rt, chId, opts);
 
   // Immediately pre-warm next track player while audio session is active (crucial for short/silent tracks!)
   if (state.endMode === 'continue') {
@@ -1436,7 +1472,7 @@ function checkActiveTracksCompletion(nowMs = Date.now()) {
       }
     }
 
-    if (dur > 0 && (dur - cur) <= 3.0 && (dur - cur) > 0.15 && state.endMode === 'continue' && !rt._nextPrewarmed) {
+    if (dur > 0 && (dur - cur) <= 5.0 && (dur - cur) > 0.15 && state.endMode === 'continue' && !rt._nextPrewarmed) {
       rt._nextPrewarmed = true;
       const preNext = getNextChannelInSequence(chId, true);
       if (preNext && !players.has(preNext.id)) {
@@ -1444,7 +1480,7 @@ function checkActiveTracksCompletion(nowMs = Date.now()) {
       }
     }
 
-    if (dur > 0 && cur >= dur - 0.15 && !rt.endedHandled) {
+    if (dur > 0 && (cur >= dur - 0.12 || rt.audio.ended) && !rt.endedHandled) {
       if (state.endMode === 'continue' && !rt.crossfadeTriggered) {
         const nextCh = getNextChannelInSequence(chId);
         if (nextCh) {
@@ -1455,10 +1491,8 @@ function checkActiveTracksCompletion(nowMs = Date.now()) {
           continue;
         }
       }
-      if (dur - cur <= 0.05 || rt.audio.ended) {
-        handleTrackEnded(chId, false);
-        continue;
-      }
+      handleTrackEnded(chId, false);
+      continue;
     }
 
     if (state.endMode === 'continue' && !rt.crossfadeTriggered && dur > 0) {
