@@ -609,6 +609,7 @@ let bassFilter = null;
 let limiterNode = null;
 let keepAliveOsc = null;
 let silentAudioEl = null;
+let useDirectAudioFallback = false;
 
 const EQ_PRESETS = {
   Flat: [0, 0, 0, 0, 0],
@@ -659,6 +660,7 @@ function updateBackgroundKeepAlive() {
       silentAudioEl.volume = 0.01;
       silentAudioEl.addEventListener('timeupdate', () => {
         checkActiveTracksCompletion(Date.now());
+        checkScheduledTimers();
       });
     }
     if (silentAudioEl.paused) {
@@ -702,10 +704,33 @@ function updateBackgroundKeepAlive() {
   }
 }
 
+function syncAllChannelsOutputRouting() {
+  const ctxRunning = audioCtx && audioCtx.state === 'running';
+  useDirectAudioFallback = !ctxRunning;
+  for (const [chId, rt] of players.entries()) {
+    const found = findChannel(chId);
+    const ch = found?.channel;
+    if (!ch) continue;
+    if (ctxRunning && rt.webAudioRouted) {
+      rt.audio.volume = 1.0;
+      updateChannelGain(ch, rt, true);
+    } else {
+      // Direct HTML5 Audio output when AudioContext is suspended in background/lockscreen
+      const base = ch.muted ? 0 : (ch.volume / 100);
+      const mVol = state.masterVol / 100;
+      rt.audio.volume = Math.max(0, Math.min(1, base * mVol * (rt.duckFactor ?? 1) * (rt.fadeMultiplier ?? 1)));
+    }
+  }
+}
+
 async function ensureAudioContext() {
   if (!audioCtx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     audioCtx = new AC();
+
+    audioCtx.addEventListener('statechange', () => {
+      syncAllChannelsOutputRouting();
+    });
 
     bassFilter = audioCtx.createBiquadFilter();
     bassFilter.type = 'lowshelf';
@@ -740,14 +765,12 @@ async function ensureAudioContext() {
     applyAudioSettings();
     startKeepAlive();
   }
-  if (audioCtx.state === 'suspended') {
+  if (audioCtx.state !== 'running') {
     try {
-      await Promise.race([
-        audioCtx.resume(),
-        new Promise((resolve) => setTimeout(resolve, 250))
-      ]);
+      audioCtx.resume().then(() => syncAllChannelsOutputRouting()).catch(() => {});
     } catch (e) {}
   }
+  syncAllChannelsOutputRouting();
 }
 
 function applyAudioSettings() {
@@ -759,6 +782,7 @@ function applyAudioSettings() {
   bassFilter.gain.value = state.settings.bassDb || 0;
   const gains = EQ_PRESETS[state.settings.eqPreset] || [0,0,0,0,0];
   eqFilters.forEach((f, i) => f.gain.value = gains[i]);
+  syncAllChannelsOutputRouting();
 }
 
 function startKeepAlive() {
@@ -874,20 +898,39 @@ async function createOrGetPlayer(ch) {
   const audio = new Audio(url);
   audio.crossOrigin = 'anonymous';
   audio.preload = 'auto';
-  audio.volume = 1.0;
 
-  const source = audioCtx.createMediaElementSource(audio);
-  const chGain = audioCtx.createGain();
-  chGain.gain.value = ch.muted ? 0 : (ch.volume / 100);
+  let source = null;
+  let chGain = null;
+  let webAudioRouted = false;
 
-  source.connect(chGain);
-  chGain.connect(bassFilter);
+  // ONLY attach createMediaElementSource when AudioContext is actively running!
+  // If AudioContext is suspended in background/lockscreen, attaching MediaElementSource
+  // hijacks the audio stream into a frozen graph and makes the song play silently!
+  if (audioCtx && audioCtx.state === 'running') {
+    try {
+      source = audioCtx.createMediaElementSource(audio);
+      chGain = audioCtx.createGain();
+      chGain.gain.value = ch.muted ? 0 : (ch.volume / 100);
+      source.connect(chGain);
+      chGain.connect(bassFilter);
+      audio.volume = 1.0;
+      webAudioRouted = true;
+    } catch (e) {
+      webAudioRouted = false;
+    }
+  }
+
+  if (!webAudioRouted) {
+    const base = ch.muted ? 0 : (ch.volume / 100);
+    audio.volume = Math.max(0, Math.min(1, base * (state.masterVol / 100)));
+  }
 
   const rt = {
     chId: ch.id,
     audio,
     source,
     chGain,
+    webAudioRouted,
     url,
     isPlaying: false,
     duckFactor: 1.0,
@@ -896,6 +939,7 @@ async function createOrGetPlayer(ch) {
     activeClipObj: null,
     crossfadeTriggered: false,
     endedHandled: false,
+    _nextPrewarmed: false,
     lastSyncWallMs: Date.now(),
     lastSyncAudioTime: 0,
     trackStartWallMs: Date.now(),
@@ -928,15 +972,24 @@ async function createOrGetPlayer(ch) {
 }
 
 function updateChannelGain(ch, rt, immediate = false) {
-  if (!rt || !audioCtx || !ch) return;
+  if (!rt || !ch) return;
   const base = ch.muted ? 0 : (ch.volume / 100);
   const targetVal = Math.max(0, Math.min(1.5, base * rt.duckFactor * rt.fadeMultiplier));
-  const now = audioCtx.currentTime;
-  rt.chGain.gain.cancelScheduledValues(now);
-  if (immediate) {
-    rt.chGain.gain.setValueAtTime(targetVal, now);
+  const ctxRunning = audioCtx && audioCtx.state === 'running';
+
+  if (rt.webAudioRouted && rt.chGain && ctxRunning) {
+    rt.audio.volume = 1.0;
+    const now = audioCtx.currentTime;
+    rt.chGain.gain.cancelScheduledValues(now);
+    if (immediate) {
+      rt.chGain.gain.setValueAtTime(targetVal, now);
+    } else {
+      rt.chGain.gain.setTargetAtTime(targetVal, now, 0.03);
+    }
   } else {
-    rt.chGain.gain.setTargetAtTime(targetVal, now, 0.03);
+    // Direct HTMLAudioElement volume control works even when screen is locked or app is in background
+    const mVol = state.masterVol / 100;
+    rt.audio.volume = Math.max(0, Math.min(1, targetVal * mVol));
   }
 }
 
@@ -986,8 +1039,12 @@ async function playChannel(chId, opts = {}) {
     }
   }
 
-  rt.chGain.disconnect();
-  rt.chGain.connect(bassFilter);
+  if (rt.webAudioRouted && rt.chGain) {
+    try {
+      rt.chGain.disconnect();
+      rt.chGain.connect(bassFilter);
+    } catch (e) {}
+  }
 
   if (rt.audio.ended || (rt.audio.duration && rt.audio.currentTime >= (rt.audio.duration - 0.1))) {
     rt.audio.currentTime = 0;
@@ -1027,16 +1084,31 @@ async function playChannel(chId, opts = {}) {
   }
 
   try {
-    rt.audio.volume = 1.0;
+    if (rt.webAudioRouted && audioCtx && audioCtx.state === 'running') {
+      rt.audio.volume = 1.0;
+    } else {
+      updateChannelGain(ch, rt, true);
+    }
     await rt.audio.play();
   } catch (err) {
     await ensureAudioContext();
+    updateChannelGain(ch, rt, true);
     try {
       await rt.audio.play();
     } catch (e2) {
       showToast('गीत चलाने के लिए स्क्रीन पर टैप करें');
     }
   }
+
+  // Immediately pre-warm next track player while audio session is active (crucial for short/silent tracks!)
+  if (state.endMode === 'continue') {
+    const upcoming = getNextChannelInSequence(chId, true);
+    if (upcoming && !players.has(upcoming.id)) {
+      createOrGetPlayer(upcoming).catch(() => {});
+    }
+  }
+
+  // Force lockscreen / notification metadata update immediately
   updateMediaSession(ch, rt);
   updateBackgroundKeepAlive();
   renderChannels();
@@ -1091,6 +1163,13 @@ function stopChannel(chId, fadeSec = 0) {
       const nextActive = Array.from(players.values()).find(p => p.isPlaying);
       primaryTrackId = nextActive ? nextActive.chId : null;
     }
+    if (primaryTrackId) {
+      const activeFound = findChannel(primaryTrackId);
+      const activeRt = players.get(primaryTrackId);
+      if (activeFound && activeRt) {
+        updateMediaSession(activeFound.channel, activeRt);
+      }
+    }
     updateBackgroundKeepAlive();
     renderChannels();
     updateLeftControls();
@@ -1140,7 +1219,7 @@ function resetClipsForChannel(ch) {
   ch.clips.forEach(c => c.played = false);
 }
 
-function getNextChannelInSequence(currentChId) {
+function getNextChannelInSequence(currentChId, peekOnly = false) {
   const found = findChannel(currentChId);
   if (!found) return null;
   const { page } = found;
@@ -1169,8 +1248,10 @@ function getNextChannelInSequence(currentChId) {
       const nextPage = state.pages[pi];
       const firstCand = nextPage.channels.find(c => !c.onlyAtTime && !c.startTime);
       if (firstCand) {
-        state.activePageId = nextPage.id;
-        renderPages();
+        if (!peekOnly) {
+          state.activePageId = nextPage.id;
+          renderPages();
+        }
         return firstCand;
       }
     }
@@ -1357,7 +1438,7 @@ function checkActiveTracksCompletion(nowMs = Date.now()) {
 
     if (dur > 0 && (dur - cur) <= 3.0 && (dur - cur) > 0.15 && state.endMode === 'continue' && !rt._nextPrewarmed) {
       rt._nextPrewarmed = true;
-      const preNext = getNextChannelInSequence(chId);
+      const preNext = getNextChannelInSequence(chId, true);
       if (preNext && !players.has(preNext.id)) {
         createOrGetPlayer(preNext).catch(() => {});
       }
@@ -1501,8 +1582,33 @@ async function checkScheduledTimers() {
 }
 
 setInterval(checkScheduledTimers, 1500);
-document.addEventListener('visibilitychange', () => {
+function upgradePlayersToWebAudioIfRunning() {
+  if (!audioCtx || audioCtx.state !== 'running') return;
+  for (const [chId, rt] of players.entries()) {
+    if (!rt.webAudioRouted && rt.audio) {
+      try {
+        const source = audioCtx.createMediaElementSource(rt.audio);
+        const chGain = audioCtx.createGain();
+        const found = findChannel(chId);
+        const ch = found?.channel;
+        const base = ch ? (ch.muted ? 0 : (ch.volume / 100)) : 1;
+        chGain.gain.value = base * (rt.duckFactor ?? 1) * (rt.fadeMultiplier ?? 1);
+        source.connect(chGain);
+        chGain.connect(bassFilter);
+        rt.source = source;
+        rt.chGain = chGain;
+        rt.webAudioRouted = true;
+        rt.audio.volume = 1.0;
+      } catch (e) {}
+    }
+  }
+  syncAllChannelsOutputRouting();
+}
+
+document.addEventListener('visibilitychange', async () => {
   if (!document.hidden) {
+    await ensureAudioContext();
+    upgradePlayersToWebAudioIfRunning();
     checkActiveTracksCompletion(Date.now());
     checkScheduledTimers();
     renderChannels();
@@ -2657,8 +2763,9 @@ document.getElementById('masterSlider').oninput = (e) => {
   updateLeftControls();
   updateBackgroundKeepAlive();
 
-  document.addEventListener('pointerdown', () => {
-    ensureAudioContext();
+  document.addEventListener('pointerdown', async () => {
+    await ensureAudioContext();
+    upgradePlayersToWebAudioIfRunning();
     updateBackgroundKeepAlive();
   });
 
