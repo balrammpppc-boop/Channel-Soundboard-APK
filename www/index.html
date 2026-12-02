@@ -5,81 +5,89 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Channel Soundboard v12 - Balram Sevak</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#141517">
 <style>
   :root {
-    --bg: #0c0f17;
-    --panel: #151b28;
-    --card: #1c2436;
-    --border: rgba(255, 255, 255, 0.11);
+    --bg: #141517;
+    --panel: #1a1c20;
+    --card: #24272d;
+    --strip-bg: #23262c;
+    --strip-btn: #2e323b;
+    --slider-track: #525866;
+    --slider-thumb: #e6e8ec;
+    --border: rgba(255, 255, 255, 0.14);
     --text: #f3f6fc;
     --muted: #9aa7be;
-    --accent: #00e676;
-    --accent-text: #06130c;
+    --accent: #f5b400;
+    --accent-text: #141517;
     --playing: #ffd600;
     --danger: #ff5252;
     --warn: #ffab40;
-    --btn-bg: #232d42;
-    --btn-active: #00e676;
-    --shadow-3d: 0 8px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    --btn-3d: 0 4px 0 rgba(0, 0, 0, 0.45), 0 6px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --btn-bg: #2a2e36;
+    --btn-active: #f5b400;
   }
   [data-theme="light"] {
     --bg: #eef2f7;
     --panel: #ffffff;
-    --card: #f7f9fc;
-    --border: rgba(15, 23, 42, 0.14);
-    --text: #151c2c;
-    --muted: #5c687d;
-    --accent: #0969da;
+    --card: #e6ebf2;
+    --strip-bg: #f8fafc;
+    --strip-btn: #dce3ed;
+    --slider-track: #94a3b8;
+    --slider-thumb: #1e293b;
+    --border: rgba(15, 23, 42, 0.18);
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #d97706;
     --accent-text: #ffffff;
     --playing: #eab308;
     --danger: #cf222e;
     --warn: #d97706;
-    --btn-bg: #e5ebf3;
-    --btn-active: #0969da;
-    --shadow-3d: 0 8px 18px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-    --btn-3d: 0 3px 0 rgba(15, 23, 42, 0.18), 0 5px 10px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --btn-bg: #dce3ed;
+    --btn-active: #d97706;
   }
   [data-theme="blue"] {
-    --bg: #081024;
-    --panel: #111d3a;
-    --card: #18274d;
-    --border: rgba(125, 211, 252, 0.16);
+    --bg: #0c1424;
+    --panel: #132038;
+    --card: #1b2c4d;
+    --strip-bg: #182744;
+    --strip-btn: #243961;
+    --slider-track: #4c6ea8;
+    --slider-thumb: #e6f4ff;
+    --border: rgba(125, 211, 252, 0.2);
     --text: #e6f4ff;
     --muted: #93b8d9;
-    --accent: #38bdf8;
-    --accent-text: #061526;
+    --accent: #f5b400;
+    --accent-text: #141517;
     --playing: #ffd166;
     --danger: #ef476f;
     --warn: #f78c6b;
-    --btn-bg: #1e315e;
-    --btn-active: #38bdf8;
-    --shadow-3d: 0 8px 22px rgba(2, 8, 23, 0.55), inset 0 1px 0 rgba(186, 230, 253, 0.14);
-    --btn-3d: 0 4px 0 rgba(2, 8, 23, 0.5), 0 6px 14px rgba(2, 8, 23, 0.35), inset 0 1px 0 rgba(186, 230, 253, 0.16);
+    --btn-bg: #22355c;
+    --btn-active: #f5b400;
   }
   [data-theme="green"] {
-    --bg: #08150d;
-    --panel: #102418;
-    --card: #173322;
-    --border: rgba(134, 239, 172, 0.16);
+    --bg: #0d1912;
+    --panel: #14261b;
+    --card: #1c3626;
+    --strip-bg: #193022;
+    --strip-btn: #264733;
+    --slider-track: #4d8061;
+    --slider-thumb: #ebfaef;
+    --border: rgba(134, 239, 172, 0.2);
     --text: #ebfaef;
     --muted: #95c4a3;
-    --accent: #4ade80;
-    --accent-text: #061a0d;
+    --accent: #f5b400;
+    --accent-text: #141517;
     --playing: #ffeb3b;
     --danger: #ff5252;
     --warn: #ffb74d;
-    --btn-bg: #1e402b;
-    --btn-active: #4ade80;
-    --shadow-3d: 0 8px 22px rgba(2, 12, 6, 0.55), inset 0 1px 0 rgba(187, 247, 208, 0.14);
-    --btn-3d: 0 4px 0 rgba(2, 12, 6, 0.5), 0 6px 14px rgba(2, 12, 6, 0.35), inset 0 1px 0 rgba(187, 247, 208, 0.16);
+    --btn-bg: #244430;
+    --btn-active: #f5b400;
   }
 
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
     margin: 0; padding: 0; width: 100%; height: 100%;
-    background: radial-gradient(circle at top, rgba(255,255,255,0.04), transparent 60%), var(--bg);
+    background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow: hidden;
@@ -91,35 +99,29 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
-  /* Header & Waveform */
-  .top-bar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 5px 12px;
-    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.18)), var(--panel);
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
-    font-size: 12px; font-weight: 700; flex-shrink: 0; z-index: 5;
-  }
+  /* Waveform Header */
   .waveform-wrap {
-    position: relative; width: 100%; height: 48px;
-    background: linear-gradient(180deg, #060911 0%, #0d1322 100%);
+    position: relative; width: 100%; height: 64px;
+    background: #17191d;
     border-bottom: 1px solid var(--border);
-    box-shadow: inset 0 3px 10px rgba(0,0,0,0.65);
     flex-shrink: 0; cursor: pointer;
   }
   #waveformCanvas { width: 100%; height: 100%; display: block; }
   .wf-time {
-    position: absolute; top: 4px; font-size: 11px; font-weight: 700;
-    background: rgba(0,0,0,0.72); color: #fff; padding: 1px 6px; border-radius: 5px;
-    border: 1px solid rgba(255,255,255,0.12); pointer-events: none;
+    position: absolute; top: 5px; font-size: 13px; font-weight: 700;
+    color: #fff; padding: 1px 6px; pointer-events: none;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.85);
   }
   #wfElapsed { left: 6px; }
   #wfRemaining { right: 6px; }
-  #wfTitle {
-    position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
-    font-size: 11px; color: #e2e8f0; background: rgba(0,0,0,0.72); padding: 1px 10px;
-    border-radius: 6px; border: 1px solid rgba(255,255,255,0.1);
-    max-width: 72%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+
+  .track-banner {
+    background: #1a1c20;
+    border-bottom: 2px solid var(--accent);
+    padding: 6px 12px;
+    font-size: 14px; font-weight: 700;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    flex-shrink: 0;
   }
 
   /* Main Workspace */
@@ -127,215 +129,272 @@
     display: flex; flex: 1; overflow: hidden; min-height: 0;
   }
 
-  /* Left Control Panel */
+  /* Left Control Panel (matches reference layout) */
   .left-panel {
-    width: 240px;
-    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.22)), var(--panel);
+    width: 280px;
+    background: var(--panel);
     border-right: 1px solid var(--border);
-    padding: 7px; display: flex; flex-direction: column; gap: 6px;
+    padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 8px;
     overflow-y: auto; flex-shrink: 0;
-    box-shadow: 4px 0 16px rgba(0,0,0,0.28);
-  }
-
-  .now-playing-box {
-    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.2)), var(--card);
-    border: 1px solid var(--border); border-radius: 8px;
-    box-shadow: inset 0 2px 5px rgba(0,0,0,0.35);
-    padding: 5px 8px; font-size: 12px; font-weight: 700;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
   }
 
   .transport-row {
-    display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-shrink: 0;
   }
-  button {
-    background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.18)), var(--btn-bg);
-    color: var(--text); border: 1px solid var(--border);
-    border-radius: 8px; padding: 5px 5px; font-size: 12px; font-weight: 700;
-    box-shadow: var(--btn-3d);
-    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 3px;
-    transition: transform 0.08s ease, box-shadow 0.08s ease;
-  }
-  button:active {
-    transform: translateY(2px) scale(0.98);
-    box-shadow: 0 1px 0 rgba(0,0,0,0.4), inset 0 2px 4px rgba(0,0,0,0.3);
-  }
-  button.active {
-    background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(0,0,0,0.12)), var(--btn-active);
-    color: var(--accent-text); border-color: var(--btn-active);
-  }
-  button.warn { background: var(--warn); color: #000; }
-  button.danger { background: var(--danger); color: #fff; }
-
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; flex-shrink: 0; }
-  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; flex-shrink: 0; }
-
-  .master-faders {
-    margin-top: auto;
-    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.22)), var(--card);
+  .circle-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--card); color: var(--text);
     border: 1px solid var(--border);
-    border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px;
-    box-shadow: var(--shadow-3d); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700; cursor: pointer; flex-shrink: 0;
   }
-  .h-fader-row {
-    display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700;
+  .circle-btn.main-play {
+    width: 54px; height: 54px;
+    background: var(--accent); color: var(--accent-text);
+    border-color: var(--accent); font-size: 18px;
   }
-  .h-fader-row input[type="range"] { flex: 1; accent-color: var(--accent); height: 20px; }
+  .circle-btn:active, .pill-btn:active, .ch-pill:active, .ch-play-btn:active {
+    transform: scale(0.97);
+  }
 
-  /* Right Area: Pages & Channels */
+  .pill-btn {
+    width: 100%; min-height: 36px; border-radius: 18px;
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px; font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .pill-btn.active {
+    background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+  }
+  .pill-btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+  .mid-pills-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; flex-shrink: 0;
+  }
+  .mini-pill {
+    min-height: 34px; border-radius: 17px;
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--border);
+    padding: 4px 6px; font-size: 11px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mini-pill.active {
+    background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+  }
+
+  .timer-clear-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 2px 4px; flex-shrink: 0;
+  }
+  .timer-readout {
+    font-size: 13px; font-weight: 700; color: var(--text);
+    cursor: pointer; display: flex; align-items: center; gap: 5px;
+  }
+  .clear-pill-btn {
+    border-radius: 16px; padding: 5px 14px; font-size: 13px; font-weight: 700;
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .clear-pill-btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+  .master-row {
+    display: flex; align-items: center; gap: 8px; padding: 2px 4px; flex-shrink: 0;
+    font-size: 14px; font-weight: 700;
+  }
+  .master-row input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    flex: 1; height: 6px; border-radius: 3px;
+    background: var(--slider-track); outline: none; accent-color: var(--accent);
+  }
+  .master-row input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 3px;
+  }
+  .master-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent); cursor: pointer; margin-top: -6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+  }
+
+  .left-meta-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; color: var(--muted); padding: 0 4px; flex-shrink: 0;
+  }
+
+  /* Right Area: Pages & Channel Faders */
   .right-area {
     flex: 1; display: flex; flex-direction: column; overflow: hidden; min-height: 0; min-width: 0;
   }
   .page-bar {
     display: flex; align-items: center; gap: 6px; padding: 5px 8px;
-    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(0,0,0,0.18)), var(--panel);
-    border-bottom: 1px solid var(--border);
+    background: var(--panel); border-bottom: 1px solid var(--border);
     overflow-x: auto; flex-shrink: 0;
   }
   .page-tab {
-    padding: 5px 11px; border-radius: 8px; white-space: nowrap; font-size: 12px;
-    cursor: pointer;
+    padding: 5px 11px; border-radius: 8px; white-space: nowrap; font-size: 12px; font-weight: 700;
+    background: var(--card); color: var(--text); border: 1px solid var(--border); cursor: pointer;
   }
-  .page-tab.drag-over {
-    outline: 2px dashed var(--accent);
-    transform: scale(1.04);
-  }
-  .page-tab.active {
-    background: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(0,0,0,0.12)), var(--accent);
-    color: var(--accent-text);
-  }
+  .page-tab.drag-over { outline: 2px dashed var(--accent); }
+  .page-tab.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 
   .channels-container {
     flex: 1; display: flex; align-items: stretch; gap: 8px;
-    padding: 6px 8px; overflow-x: auto; overflow-y: auto; min-height: 0;
+    padding: 8px; overflow-x: auto; overflow-y: hidden; min-height: 0;
   }
 
-  /* 3D Channel Strip - Responsive Auto-Fit */
+  /* Tall Vertical Channel Strip with Big Fader Track */
   .channel-strip {
-    width: 120px; min-width: 120px;
-    min-height: min-content;
-    background: linear-gradient(165deg, rgba(255,255,255,0.07) 0%, rgba(0,0,0,0.26) 100%), var(--card);
+    width: 112px; min-width: 112px; height: 100%;
+    background: var(--strip-bg);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 5px 6px; display: flex; flex-direction: column; align-items: center;
-    justify-content: space-between; gap: 3px; position: relative;
-    box-shadow: var(--shadow-3d);
-    transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    border-radius: 16px;
+    padding: 8px 6px 6px;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; gap: 4px;
+    position: relative; flex-shrink: 0;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
   }
   .channel-strip.playing {
-    border-color: var(--playing);
-    box-shadow: 0 0 18px rgba(255, 214, 0, 0.36), var(--shadow-3d);
-    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1.5px var(--accent);
+  }
+  .channel-strip.dragging-card {
+    opacity: 0.45;
+    transform: scale(0.96);
   }
   .channel-strip.drag-over {
-    border: 2px dashed var(--accent);
-    transform: scale(1.02);
-  }
-  .ch-top {
-    width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700;
-    flex-shrink: 0;
-  }
-  .ch-dev-btn {
-    width: 100%; padding: 2px 4px; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .ch-row-btns {
-    width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; flex-shrink: 0;
-  }
-  .ch-row-btns button { padding: 3px 2px; font-size: 11px; }
-  .ch-play-btn {
-    width: 36px; height: 36px; border-radius: 50%; font-size: 14px;
-    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.18), rgba(0,0,0,0.35)), var(--btn-bg);
     border: 2px solid var(--accent);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.2);
-    flex-shrink: 0;
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.45);
   }
-  .channel-strip.playing .ch-play-btn {
-    background: radial-gradient(circle at 30% 30%, #fff59d, var(--playing));
-    color: #000; border-color: var(--playing);
+  .drag-ghost-card {
+    position: fixed;
+    pointer-events: none;
+    z-index: 3000;
+    opacity: 0.94;
+    transform: scale(1.04) rotate(1.5deg);
+    box-shadow: 0 16px 36px rgba(0,0,0,0.65);
+    border: 2px solid var(--accent) !important;
   }
 
-  /* Vertical Fader with separate non-overlapping label below */
-  .v-fader-wrap {
-    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    width: 100%; min-height: 68px; padding: 1px 0;
+  .ch-pill {
+    width: 94px; height: 30px; border-radius: 15px;
+    background: var(--strip-btn); color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; flex-shrink: 0;
   }
-  .v-fader-track-box {
-    flex: 1; width: 32px; min-height: 52px; max-height: 86px;
+  .ch-pill.active {
+    background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+  }
+  .ch-pill.muted-btn {
+    background: var(--danger); color: #fff; border-color: var(--danger);
+  }
+
+  .ch-play-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: var(--strip-btn); color: var(--text);
+    border: 1px solid var(--border);
+    font-size: 15px; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
-    position: relative; overflow: hidden;
-    background: rgba(0,0,0,0.22); border-radius: 10px;
-    box-shadow: inset 0 2px 6px rgba(0,0,0,0.45);
+    cursor: pointer; flex-shrink: 0;
+  }
+  .channel-strip.playing .ch-play-btn {
+    background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+  }
+
+  /* Expanded Vertical Fader Rail from just below Play button down to Song Name */
+  .v-fader-wrap {
+    flex: 1; width: 100%; min-height: 110px;
+    display: flex; flex-direction: column; align-items: center; justify-content: stretch;
+    position: relative; padding: 2px 0 0;
+  }
+  .v-slider-box {
+    flex: 1; width: 44px; min-height: 90px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: visible;
   }
   .v-fader {
     -webkit-appearance: none; appearance: none;
-    width: 54px; height: 20px; background: rgba(255,255,255,0.12); border-radius: 10px;
-    transform: rotate(-90deg); transform-origin: center center;
-    cursor: pointer; outline: none; margin: 0;
+    width: 170px; height: 6px;
+    background: var(--slider-track);
+    border-radius: 3px;
+    transform: rotate(-90deg);
+    transform-origin: center center;
+    cursor: pointer; outline: none;
+  }
+  .v-fader::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 3px;
   }
   .v-fader::-webkit-slider-thumb {
     -webkit-appearance: none; appearance: none;
-    width: 20px; height: 20px; border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #ffffff, var(--accent));
-    box-shadow: 0 2px 6px rgba(0,0,0,0.5);
-    cursor: pointer;
+    width: 34px; height: 22px; border-radius: 11px;
+    background: var(--slider-thumb);
+    border: 1px solid rgba(0,0,0,0.25);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    cursor: pointer; margin-top: -8px;
   }
   .ch-vol-txt {
-    font-size: 10px; font-weight: 700; line-height: 1.15;
-    margin-top: 2px; padding: 1px 6px; border-radius: 5px;
-    background: var(--panel); border: 1px solid var(--border);
-    color: var(--text); position: relative; z-index: 2;
-    flex-shrink: 0;
+    font-size: 12px; font-weight: 700; color: var(--text);
+    margin-top: 2px; flex-shrink: 0;
   }
 
-  .ch-clips-btn { width: 100%; padding: 3px; font-size: 10px; flex-shrink: 0; }
   .ch-name-btn {
-    width: 100%;
-    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.22)), var(--panel);
+    width: 100%; min-height: 28px;
+    background: var(--strip-btn);
     border: 1px solid var(--border);
-    border-radius: 6px; padding: 3px 5px; font-size: 11px; font-weight: 700;
-    text-align: center;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 12px; font-weight: 700; text-align: center;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    cursor: pointer; min-height: 22px; line-height: 1.2; flex-shrink: 0;
-    box-shadow: inset 0 1px 3px rgba(0,0,0,0.35);
+    cursor: pointer; padding: 4px 6px; flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .ch-name-btn:hover {
+    border-color: var(--accent);
+  }
+  .ch-name-btn:active {
+    transform: scale(0.97);
+    background: var(--accent);
+    color: var(--accent-text);
   }
   .ch-time-row {
-    font-size: 10px; color: var(--muted); font-weight: 700; text-align: center;
+    font-size: 11px; color: var(--muted); font-weight: 700; text-align: center;
     flex-shrink: 0; line-height: 1.1;
   }
   .ch-drag-handle {
     width: 100%; text-align: center; font-size: 12px; letter-spacing: 2px;
     color: var(--muted); cursor: grab; padding: 2px 0; flex-shrink: 0;
-    background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.22)), var(--panel);
-    border: 1px solid var(--border); border-radius: 6px;
     touch-action: none;
   }
 
   .add-channel-card {
-    width: 112px; min-width: 112px; border: 2px dashed var(--border);
-    border-radius: 12px; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 6px; cursor: pointer; color: var(--muted); font-weight: 700; font-size: 13px;
+    width: 104px; min-width: 104px; height: 100%;
+    border: 2px dashed var(--border); border-radius: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; cursor: pointer; color: var(--muted); font-weight: 700; font-size: 13px;
     background: rgba(255,255,255,0.02); flex-shrink: 0;
   }
   .add-channel-card:hover { border-color: var(--accent); color: var(--accent); }
 
-  /* Automatic Portrait Mode Adaptation */
+  /* Portrait adaptation while keeping reference structure */
   @media (orientation: portrait) {
     .workspace { flex-direction: column; }
     .left-panel {
-      width: 100%; max-height: 35vh; border-right: none; border-bottom: 1px solid var(--border);
-      padding: 6px; gap: 5px;
+      width: 100%; max-height: 44vh;
+      border-right: none; border-bottom: 1px solid var(--border);
+      padding: 6px 10px; gap: 6px;
     }
-    .channel-strip { width: 116px; min-width: 116px; }
-  }
-
-  /* Automatic Landscape Mode Adaptation */
-  @media (orientation: landscape) {
-    .workspace { flex-direction: row; }
-    .left-panel {
-      width: 236px; max-height: 100%; border-right: 1px solid var(--border); border-bottom: none;
-    }
-    .v-fader-track-box { max-height: 92px; }
+    .circle-btn { width: 40px; height: 40px; }
+    .circle-btn.main-play { width: 48px; height: 48px; }
+    .pill-btn { min-height: 32px; padding: 4px 10px; font-size: 12px; }
+    .v-fader { width: 105px; }
   }
 
   /* Modals */
@@ -359,9 +418,14 @@
   .modal-footer {
     padding: 8px 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
   }
-  .form-row {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  .modal button {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
+  .modal button.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  .modal button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+  .modal button.warn { background: var(--warn); color: #000; border-color: var(--warn); }
+  .form-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   input[type="text"], input[type="time"], select {
     background: var(--card); color: var(--text); border: 1px solid var(--border);
     border-radius: 6px; padding: 6px 8px; font-size: 13px;
@@ -381,67 +445,52 @@
 </head>
 <body>
 <div id="app">
-  <!-- Top Header -->
-  <div class="top-bar">
-    <span id="appTitle">Channel Soundboard v12 - Balram Sevak</span>
-    <span id="statusBadge" style="color: var(--accent);">Offline Ready</span>
-  </div>
-
   <!-- Full Width Waveform -->
   <div class="waveform-wrap" id="waveformWrap">
     <canvas id="waveformCanvas"></canvas>
     <div class="wf-time" id="wfElapsed">0:00</div>
-    <div id="wfTitle">कोई गीत नहीं चल रहा</div>
     <div class="wf-time" id="wfRemaining">-0:00</div>
   </div>
 
+  <!-- Track Title Banner -->
+  <div class="track-banner" id="wfTitle">कोई गीत नहीं चल रहा</div>
+
   <!-- Workspace -->
   <div class="workspace">
-    <!-- Left Controls -->
+    <!-- Left Controls matching screenshot -->
     <div class="left-panel">
-      <div class="now-playing-box" id="nowPlayingBox">Ready</div>
-
       <div class="transport-row">
-        <button id="btnPrev" title="Previous">⏮</button>
-        <button id="btnRew" title="-10s">⏪</button>
-        <button id="btnPlayPauseAll" title="Play/Pause All">⏯</button>
-        <button id="btnFwd" title="+10s">⏩</button>
-        <button id="btnNext" title="Next">⏭</button>
+        <button class="circle-btn" id="btnPrev" title="Previous">⏮</button>
+        <button class="circle-btn" id="btnRew" title="-10s">⏪</button>
+        <button class="circle-btn main-play" id="btnPlayPauseAll" title="Play/Pause">▶</button>
+        <button class="circle-btn" id="btnFwd" title="+10s">⏩</button>
+        <button class="circle-btn" id="btnNext" title="Next">⏭</button>
       </div>
 
-      <div class="grid-2">
-        <button id="btnMultiplay">Multiplay: OFF</button>
-        <button id="btnShuffle">Shuffle: OFF</button>
+      <div class="mid-pills-row">
+        <button class="mini-pill" id="btnMultiplay">Multiplay</button>
+        <button class="mini-pill" id="btnShuffle">Shuffle</button>
+        <button class="mini-pill" id="btnEQ">EQ</button>
+        <button class="mini-pill" id="btnPageMode">Page:Stop</button>
       </div>
 
-      <div class="grid-3">
-        <button id="btnEndMode" class="active">Stop</button>
-        <button id="btnPageMode">Stop page</button>
-        <button id="btnEQ">EQ / Bass</button>
+      <button class="pill-btn active" id="btnEndMode">🔁 Repeat</button>
+      <button class="pill-btn" id="btnSettings">⚙ Settings</button>
+
+      <div class="timer-clear-row">
+        <span class="timer-readout" id="btnPageTimer" title="Reset Played Time">🕒 0:00 / 0:00</span>
+        <button class="clear-pill-btn" id="btnClearPage">Clear</button>
       </div>
 
-      <div class="grid-2">
-        <button id="btnMainOut">🔈 Main</button>
-        <button id="btnHeadsetOut">🎧 Headset</button>
+      <div class="master-row">
+        <span>Master</span>
+        <input type="range" id="masterSlider" min="0" max="100" value="100">
+        <span id="masterVal">100%</span>
       </div>
 
-      <div class="grid-3">
-        <button id="btnSettings">Settings</button>
-        <button id="btnPageTimer" title="Reset Played Time">⏱ 0:00/0:00</button>
-        <button id="btnClearPage">Clear</button>
-      </div>
-
-      <div class="master-faders">
-        <div class="h-fader-row">
-          <span>🔊 Master</span>
-          <input type="range" id="masterSlider" min="0" max="100" value="100">
-          <span id="masterVal">100%</span>
-        </div>
-        <div class="h-fader-row">
-          <span>🎧 Level</span>
-          <input type="range" id="headsetSlider" min="0" max="100" value="100">
-          <span id="headsetVal">100%</span>
-        </div>
+      <div class="left-meta-row">
+        <span id="nowPlayingBox">Balram Sevak</span>
+        <span id="statusBadge" style="color: var(--accent);">Offline Ready</span>
       </div>
     </div>
 
@@ -525,14 +574,13 @@ const DEFAULT_STATE = {
   activePageId: 'page_1',
   multiplay: false,
   shuffle: false,
-  endMode: 'stop', // 'stop' | 'repeat' | 'continue'
+  endMode: 'repeat', // 'stop' | 'repeat' | 'continue'
   pageMode: 'stop', // 'stop' | 'continue' | 'multiple'
   masterVol: 100,
-  headsetVol: 100,
   settings: {
     fadeSec: 1.2,
     crossfadeSec: 3.0,
-    clipDuckPct: 35,
+    clipDuckPct: 50,
     theme: 'dark',
     eqPreset: 'Flat',
     bassDb: 0
@@ -556,7 +604,6 @@ let clipTargetChannelId = null;
 // ==================== WEB AUDIO ENGINE & EQ ====================
 let audioCtx = null;
 let masterGain = null;
-let headsetGain = null;
 let eqFilters = [];
 let bassFilter = null;
 let limiterNode = null;
@@ -605,8 +652,6 @@ function updateBackgroundKeepAlive() {
 
   const badge = document.getElementById('statusBadge');
 
-  // Keep silent audio alive while playing, paused with active track, or waiting on timer
-  // so Android does not suspend WebView/AudioContext when paused from lockscreen
   if (anyPlaying || anyPausedWithTrack || anyTimerPending) {
     if (!silentAudioEl) {
       silentAudioEl = new Audio(createSilentWavUrl());
@@ -683,7 +728,6 @@ async function ensureAudioContext() {
     limiterNode.release.value = 0.15;
 
     masterGain = audioCtx.createGain();
-    headsetGain = audioCtx.createGain();
 
     bassFilter.connect(eqFilters[0]);
     for (let i = 0; i < eqFilters.length - 1; i++) {
@@ -692,7 +736,6 @@ async function ensureAudioContext() {
     eqFilters[eqFilters.length - 1].connect(limiterNode);
     limiterNode.connect(masterGain);
     masterGain.connect(audioCtx.destination);
-    headsetGain.connect(audioCtx.destination);
 
     applyAudioSettings();
     startKeepAlive();
@@ -713,9 +756,6 @@ function applyAudioSettings() {
   masterGain.gain.cancelScheduledValues(now);
   masterGain.gain.setValueAtTime(state.masterVol / 100, now);
 
-  headsetGain.gain.cancelScheduledValues(now);
-  headsetGain.gain.setValueAtTime(state.headsetVol / 100, now);
-
   bassFilter.gain.value = state.settings.bassDb || 0;
   const gains = EQ_PRESETS[state.settings.eqPreset] || [0,0,0,0,0];
   eqFilters.forEach((f, i) => f.gain.value = gains[i]);
@@ -734,26 +774,13 @@ function startKeepAlive() {
   } catch (e) {}
 }
 
-async function playTestBeep(isHeadset) {
-  await ensureAudioContext();
-  const osc = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  osc.frequency.value = isHeadset ? 880 : 520;
-  g.gain.setValueAtTime(0.15, audioCtx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
-  osc.connect(g);
-  g.connect(isHeadset ? headsetGain : masterGain);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.2);
-}
-
 // ==================== UTILITIES ====================
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.style.display = 'block';
   clearTimeout(t._timer);
-  t._timer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+  t._timer = setTimeout(() => { t.style.display = 'none'; }, 2400);
 }
 
 function formatTime(sec) {
@@ -782,31 +809,56 @@ function findChannel(chId) {
   return null;
 }
 
-async function computeWaveformPeaks(blob) {
+function getMediaDurationFast(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const a = new Audio();
+    a.preload = 'metadata';
+    const done = (val) => {
+      URL.revokeObjectURL(url);
+      resolve(isFinite(val) && val > 0 ? val : 0);
+    };
+    a.onloadedmetadata = () => done(a.duration);
+    a.onerror = () => done(0);
+    setTimeout(() => done(0), 1200);
+    a.src = url;
+  });
+}
+
+async function computeWaveformPeaksBackground(chId, blob) {
   try {
-    if (blob.size > 30 * 1024 * 1024) return null;
+    if (!blob || blob.size > 20 * 1024 * 1024) return;
     const AC = window.AudioContext || window.webkitAudioContext;
     const tmpCtx = new AC();
     const arrBuf = await blob.arrayBuffer();
     const audioBuf = await tmpCtx.decodeAudioData(arrBuf);
     const raw = audioBuf.getChannelData(0);
-    const samples = 400;
-    const blockSize = Math.floor(raw.length / samples);
+    const samples = 240;
+    const blockSize = Math.max(1, Math.floor(raw.length / samples));
     const peaks = [];
     for (let i = 0; i < samples; i++) {
       let max = 0;
       const start = i * blockSize;
-      for (let j = 0; j < blockSize; j += 10) {
-        const val = Math.abs(raw[start + j] || 0);
+      const end = Math.min(raw.length, start + blockSize);
+      for (let j = start; j < end; j += 24) {
+        const val = Math.abs(raw[j] || 0);
         if (val > max) max = val;
       }
       peaks.push(Math.min(1, max));
     }
-    tmpCtx.close();
-    return { peaks, duration: audioBuf.duration };
-  } catch (e) {
-    return null;
-  }
+    try { tmpCtx.close(); } catch (e) {}
+
+    const found = findChannel(chId);
+    if (found) {
+      found.channel.peaks = peaks;
+      if ((!found.channel.duration || found.channel.duration <= 0) && audioBuf.duration > 0) {
+        found.channel.duration = audioBuf.duration;
+      }
+      saveState();
+      renderChannels();
+      drawWaveform();
+    }
+  } catch (e) {}
 }
 
 // ==================== PLAYBACK ENGINE ====================
@@ -838,7 +890,6 @@ async function createOrGetPlayer(ch) {
     chGain,
     url,
     isPlaying: false,
-    isPrelisten: false,
     duckFactor: 1.0,
     fadeMultiplier: 1.0,
     activeClipAudio: null,
@@ -885,7 +936,7 @@ function updateChannelGain(ch, rt, immediate = false) {
   if (immediate) {
     rt.chGain.gain.setValueAtTime(targetVal, now);
   } else {
-    rt.chGain.gain.setTargetAtTime(targetVal, now, 0.04);
+    rt.chGain.gain.setTargetAtTime(targetVal, now, 0.03);
   }
 }
 
@@ -917,7 +968,6 @@ async function playChannel(chId, opts = {}) {
   if (!found) return;
   const { channel: ch } = found;
 
-  // Immediately set primaryTrackId & lockscreen card so lockscreen reflects transition right away
   primaryTrackId = chId;
   updateMediaSession(ch, players.get(chId) || null);
 
@@ -927,7 +977,6 @@ async function playChannel(chId, opts = {}) {
   const rt = await createOrGetPlayer(ch);
   if (!rt) return;
 
-  // Enforce Multiplay OFF strictly across ALL pages
   if (!state.multiplay && !opts.isCrossfade) {
     const fadeOutSec = opts.manual ? state.settings.fadeSec : 0;
     for (const [otherId, otherRt] of players.entries()) {
@@ -938,20 +987,13 @@ async function playChannel(chId, opts = {}) {
   }
 
   rt.chGain.disconnect();
-  if (opts.prelisten) {
-    rt.isPrelisten = true;
-    rt.chGain.connect(headsetGain);
-  } else {
-    rt.isPrelisten = false;
-    rt.chGain.connect(bassFilter);
-  }
+  rt.chGain.connect(bassFilter);
 
   if (rt.audio.ended || (rt.audio.duration && rt.audio.currentTime >= (rt.audio.duration - 0.1))) {
     rt.audio.currentTime = 0;
     resetClipsForChannel(ch);
   }
 
-  // Reset clip flags when starting from beginning
   if ((rt.audio.currentTime || 0) < 0.2) {
     resetClipsForChannel(ch);
   }
@@ -988,33 +1030,17 @@ async function playChannel(chId, opts = {}) {
     rt.audio.volume = 1.0;
     await rt.audio.play();
   } catch (err) {
-    // Fallback retry after resuming AudioContext
     await ensureAudioContext();
     try {
       await rt.audio.play();
     } catch (e2) {
-      showToast('गीत चलाने के लिए स्क्रीन पर एक बार टैप करें या अनुमति दें');
+      showToast('गीत चलाने के लिए स्क्रीन पर टैप करें');
     }
   }
   updateMediaSession(ch, rt);
   updateBackgroundKeepAlive();
   renderChannels();
   updateLeftControls();
-}
-
-function sendPrelistenToMain(chId) {
-  const found = findChannel(chId);
-  const rt = players.get(chId);
-  if (!found || !rt) return;
-  rt.chGain.disconnect();
-  rt.chGain.connect(bassFilter);
-  rt.isPrelisten = false;
-  if (!rt.isPlaying) {
-    playChannel(chId, { manual: true });
-  } else {
-    showToast(`"${found.channel.name}" Main पर भेजा गया`);
-    renderChannels();
-  }
 }
 
 function pauseChannel(chId) {
@@ -1195,7 +1221,7 @@ function handleTrackEnded(chId, fromCrossfade = false) {
   updateLeftControls();
 }
 
-// ==================== CLIPS ENGINE (With Reliable Fader Ducking) ====================
+// ==================== CLIPS ENGINE (Guaranteed Fader Ducking During Clip) ====================
 async function triggerClipForChannel(ch, rt, clipObj) {
   clipObj.played = true;
   await ensureAudioContext();
@@ -1216,16 +1242,27 @@ async function triggerClipForChannel(ch, rt, clipObj) {
   rt.activeClipAudio = clipAudio;
   rt.activeClipObj = clipObj;
 
-  // Reduce main fader song volume immediately according to duckPct setting
-  const duckPct = Number(state.settings.clipDuckPct ?? 35);
-  rt.duckFactor = Math.max(0.05, (100 - duckPct) / 100);
+  const duckPct = Number(state.settings.clipDuckPct ?? 50);
+  const targetDuck = Math.max(0.02, (100 - duckPct) / 100);
+  rt.duckFactor = targetDuck;
   updateChannelGain(ch, rt, true);
 
+  // Keep ducking enforced while clip plays even if UI/fader updates
+  const duckGuardInterval = setInterval(() => {
+    if (!rt.activeClipAudio) {
+      clearInterval(duckGuardInterval);
+      return;
+    }
+    rt.duckFactor = targetDuck;
+    updateChannelGain(ch, rt, true);
+  }, 120);
+
   const restoreMainSongVolume = () => {
+    clearInterval(duckGuardInterval);
     rt.activeClipAudio = null;
     rt.activeClipObj = null;
     rt.duckFactor = 1.0;
-    updateChannelGain(ch, rt, false);
+    updateChannelGain(ch, rt, true);
     URL.revokeObjectURL(clipUrl);
   };
 
@@ -1284,10 +1321,6 @@ function syncPlayingTrackWithWallClock(rt, ch, nowMs = Date.now()) {
   }
   return cur;
 }
-
-setInterval(() => {
-  let activeCount = 0;
-  const nowMs = Date.now();
 
 function checkActiveTracksCompletion(nowMs = Date.now()) {
   let count = 0;
@@ -1375,13 +1408,13 @@ function checkActiveTracksCompletion(nowMs = Date.now()) {
   return count;
 }
 
-  activeCount = checkActiveTracksCompletion(nowMs);
-
+setInterval(() => {
+  const nowMs = Date.now();
+  const activeCount = checkActiveTracksCompletion(nowMs);
   if (activeCount > 0) {
     pagePlayedSeconds += 0.1;
     updatePageTotalTimerDisplay();
   }
-
   drawWaveform();
 }, 100);
 
@@ -1470,29 +1503,7 @@ async function checkScheduledTimers() {
 setInterval(checkScheduledTimers, 1500);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
-    const nowMs = Date.now();
-    for (const [chId, rt] of players.entries()) {
-      if (rt.isPlaying) {
-        const found = findChannel(chId);
-        if (found) {
-          const cur = syncPlayingTrackWithWallClock(rt, found.channel, nowMs);
-          const dur = rt.audio.duration || found.channel.duration || 0;
-          if (dur > 0 && cur >= dur - 0.15 && !rt.endedHandled) {
-            if (state.endMode === 'continue' && !rt.crossfadeTriggered) {
-              const nextCh = getNextChannelInSequence(chId);
-              if (nextCh) {
-                rt.endedHandled = true;
-                rt.crossfadeTriggered = true;
-                stopChannel(chId, 0);
-                playChannel(nextCh.id, { manual: false });
-              }
-            } else {
-              handleTrackEnded(chId, false);
-            }
-          }
-        }
-      }
-    }
+    checkActiveTracksCompletion(Date.now());
     checkScheduledTimers();
     renderChannels();
     updateLeftControls();
@@ -1538,14 +1549,14 @@ function drawWaveform() {
     const barW = w / peaks.length;
     for (let i = 0; i < peaks.length; i++) {
       const pct = i / peaks.length;
-      wfCtx.fillStyle = pct <= progress ? '#00e676' : '#4a5568';
-      const barH = Math.max(3, peaks[i] * (h - 14));
-      wfCtx.fillRect(i * barW, (h - barH) / 2, Math.max(1, barW - 0.5), barH);
+      wfCtx.fillStyle = pct <= progress ? '#f5b400' : '#4a5568';
+      const barH = Math.max(3, peaks[i] * (h - 16));
+      wfCtx.fillRect(i * barW, (h - barH) / 2, Math.max(1, barW - 0.6), barH);
     }
   } else {
     wfCtx.fillStyle = '#334155';
     wfCtx.fillRect(0, h / 2 - 4, w, 8);
-    wfCtx.fillStyle = '#00e676';
+    wfCtx.fillStyle = '#f5b400';
     wfCtx.fillRect(0, h / 2 - 4, w * progress, 8);
   }
 }
@@ -1652,30 +1663,33 @@ function updateLeftControls() {
   const playingList = Array.from(players.values()).filter(p => p.isPlaying);
   const npBox = document.getElementById('nowPlayingBox');
   if (playingList.length === 0) {
-    npBox.textContent = primaryTrackId ? (findChannel(primaryTrackId)?.channel?.name + ' (Paused)') : 'Ready';
+    npBox.textContent = primaryTrackId ? (findChannel(primaryTrackId)?.channel?.name + ' (Paused)') : 'Balram Sevak';
   } else {
     const first = findChannel(playingList[0].chId)?.channel?.name || 'Playing';
     npBox.textContent = playingList.length > 1 ? `${first} +${playingList.length - 1}` : first;
   }
 
+  const playMainBtn = document.getElementById('btnPlayPauseAll');
+  playMainBtn.textContent = playingList.length > 0 ? '⏸' : '▶';
+
   const btnMp = document.getElementById('btnMultiplay');
-  btnMp.textContent = `Multiplay: ${state.multiplay ? 'ON' : 'OFF'}`;
+  btnMp.textContent = state.multiplay ? 'Multi:ON' : 'Multiplay';
   btnMp.classList.toggle('active', state.multiplay);
 
   const btnSh = document.getElementById('btnShuffle');
-  btnSh.textContent = `Shuffle: ${state.shuffle ? 'ON' : 'OFF'}`;
+  btnSh.textContent = state.shuffle ? 'Shuf:ON' : 'Shuffle';
   btnSh.classList.toggle('active', state.shuffle);
 
-  const endLabels = { stop: 'Stop', repeat: 'Repeat', continue: 'Continue' };
+  const endLabels = { stop: '⏹ Stop', repeat: '🔁 Repeat', continue: '⏭ Continue' };
   document.getElementById('btnEndMode').textContent = endLabels[state.endMode];
 
-  const pageLabels = { stop: 'Stop page', continue: 'Continue page', multiple: 'Multi page' };
-  document.getElementById('btnPageMode').textContent = pageLabels[state.pageMode];
+  const pageShort = { stop: 'Page:Stop', continue: 'Page:Cont', multiple: 'Page:Multi' };
+  document.getElementById('btnPageMode').textContent = pageShort[state.pageMode];
 
-  document.getElementById('masterSlider').value = state.masterVol;
+  const mSlider = document.getElementById('masterSlider');
+  mSlider.value = state.masterVol;
+  mSlider.style.background = `linear-gradient(to right, var(--accent) 0%, var(--accent) ${state.masterVol}%, var(--slider-track) ${state.masterVol}%, var(--slider-track) 100%)`;
   document.getElementById('masterVal').textContent = state.masterVol + '%';
-  document.getElementById('headsetSlider').value = state.headsetVol;
-  document.getElementById('headsetVal').textContent = state.headsetVol + '%';
 
   updatePageTotalTimerDisplay();
 }
@@ -1683,7 +1697,7 @@ function updateLeftControls() {
 function updatePageTotalTimerDisplay() {
   const page = getActivePage();
   const totalSec = page.channels.reduce((acc, c) => acc + (c.duration || 0), 0);
-  document.getElementById('btnPageTimer').textContent = `⏱ ${formatTime(pagePlayedSeconds)}/${formatTime(totalSec)}`;
+  document.getElementById('btnPageTimer').textContent = `🕒 ${formatTime(pagePlayedSeconds)} / ${formatTime(totalSec)}`;
 }
 
 // Drag & Drop support for Page Tabs
@@ -1713,10 +1727,7 @@ function renderPages() {
       draggedPageIdx = idx;
       if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
     };
-    btn.ondragover = (e) => {
-      e.preventDefault();
-      btn.classList.add('drag-over');
-    };
+    btn.ondragover = (e) => { e.preventDefault(); btn.classList.add('drag-over'); };
     btn.ondragleave = () => btn.classList.remove('drag-over');
     btn.ondrop = (e) => {
       e.preventDefault();
@@ -1816,53 +1827,43 @@ function renderChannels() {
     strip.className = 'channel-strip' + (isPlaying ? ' playing' : '');
     strip.dataset.idx = idx;
 
-    const top = document.createElement('div');
-    top.className = 'ch-top';
-    const numSpan = document.createElement('span');
-    numSpan.textContent = `#${idx + 1}` + ((ch.startTime || ch.stopTime) ? ' ⏰' : '');
+    // 1. Clips pill button (top, matching screenshot)
+    const clipsBtn = document.createElement('button');
+    clipsBtn.className = 'ch-pill' + (ch.clipsActive ? ' active' : '');
+    clipsBtn.textContent = `🎙 Clips (${ch.clips ? ch.clips.length : 0})`;
+    clipsBtn.onclick = () => openClipsModal(ch);
+
+    // 2. Mute pill button (no Main/Headset or Default button)
     const muteBtn = document.createElement('button');
-    muteBtn.style.padding = '2px 6px';
-    muteBtn.textContent = ch.muted ? '🔇' : '🔊';
-    if (ch.muted) muteBtn.classList.add('danger');
+    muteBtn.className = 'ch-pill' + (ch.muted ? ' muted-btn' : '');
+    muteBtn.textContent = ch.muted ? '🔇 Muted' : '🔊 Mute';
     muteBtn.onclick = () => {
       ch.muted = !ch.muted;
       if (rt) updateChannelGain(ch, rt, true);
       saveState();
       renderChannels();
     };
-    top.append(numSpan, muteBtn);
 
-    const devBtn = document.createElement('button');
-    devBtn.className = 'ch-dev-btn';
-    devBtn.textContent = 'Default';
-    devBtn.onclick = () => showToast('Android फ़ोन पर सभी चैनल एक ही मुख्य आउटपुट पर बजते हैं।');
-
-    const djRow = document.createElement('div');
-    djRow.className = 'ch-row-btns';
-    const cueBtn = document.createElement('button');
-    cueBtn.textContent = '🎧';
-    if (rt && rt.isPrelisten && rt.isPlaying) cueBtn.classList.add('active');
-    cueBtn.onclick = () => playChannel(ch.id, { manual: true, prelisten: true });
-
-    const toMainBtn = document.createElement('button');
-    toMainBtn.textContent = '⇒Main';
-    toMainBtn.onclick = () => sendPrelistenToMain(ch.id);
-    djRow.append(cueBtn, toMainBtn);
-
+    // 3. Play/Pause circle button
     const playBtn = document.createElement('button');
     playBtn.className = 'ch-play-btn';
     playBtn.textContent = isPlaying ? '⏸' : '▶';
     playBtn.onclick = () => toggleChannelPlay(ch.id);
 
+    // 4. Tall Vertical Volume Fader stretching from just below Play button down to the % readout
     const faderWrap = document.createElement('div');
     faderWrap.className = 'v-fader-wrap';
-    const trackBox = document.createElement('div');
-    trackBox.className = 'v-fader-track-box';
+    const sliderBox = document.createElement('div');
+    sliderBox.className = 'v-slider-box';
     const fader = document.createElement('input');
     fader.type = 'range';
     fader.className = 'v-fader';
     fader.min = 0; fader.max = 100; fader.value = ch.volume;
-    trackBox.appendChild(fader);
+    const paintFaderFill = (val) => {
+      fader.style.background = `linear-gradient(to right, var(--accent) 0%, var(--accent) ${val}%, var(--slider-track) ${val}%, var(--slider-track) 100%)`;
+    };
+    paintFaderFill(ch.volume);
+    sliderBox.appendChild(fader);
 
     const volTxt = document.createElement('div');
     volTxt.className = 'ch-vol-txt';
@@ -1870,19 +1871,16 @@ function renderChannels() {
     fader.oninput = (e) => {
       ch.volume = Number(e.target.value);
       volTxt.textContent = `${ch.volume}%`;
+      paintFaderFill(ch.volume);
       if (rt) updateChannelGain(ch, rt, true);
       saveState();
     };
-    faderWrap.append(trackBox, volTxt);
+    faderWrap.append(sliderBox, volTxt);
 
-    const clipsBtn = document.createElement('button');
-    clipsBtn.className = 'ch-clips-btn' + (ch.clipsActive ? ' active' : '');
-    clipsBtn.textContent = `🎙 Clips (${ch.clips ? ch.clips.length : 0})`;
-    clipsBtn.onclick = () => openClipsModal(ch);
-
+    // 5. Track Name, Duration / Cumulative Time, Whole-Card Drag Handle
     const nameBtn = document.createElement('div');
     nameBtn.className = 'ch-name-btn';
-    nameBtn.textContent = ch.name;
+    nameBtn.textContent = ch.name + ((ch.startTime || ch.stopTime) ? ' ⏰' : '');
     nameBtn.title = ch.name;
     nameBtn.onclick = () => openChannelModal(ch);
 
@@ -1894,28 +1892,95 @@ function renderChannels() {
     const dragHandle = document.createElement('div');
     dragHandle.className = 'ch-drag-handle';
     dragHandle.textContent = '⋮⋮⋮';
-    dragHandle.draggable = true;
-    dragHandle.ondragstart = () => { draggedChIdx = idx; };
-    strip.ondragover = (e) => { e.preventDefault(); strip.classList.add('drag-over'); };
+    dragHandle.title = 'गीत को उठाकर आगे-पीछे रखें';
+
+    // Desktop HTML5 drag ONLY when holding dragHandle (⋮⋮⋮), lifting the whole strip as drag image
+    let handleArmedForDrag = false;
+    dragHandle.addEventListener('mousedown', () => {
+      handleArmedForDrag = true;
+      strip.draggable = true;
+    });
+    document.addEventListener('mouseup', () => {
+      if (handleArmedForDrag) {
+        handleArmedForDrag = false;
+        strip.draggable = false;
+      }
+    });
+
+    strip.ondragstart = (e) => {
+      if (!handleArmedForDrag) {
+        e.preventDefault();
+        return;
+      }
+      draggedChIdx = idx;
+      strip.classList.add('dragging-card');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setDragImage(strip, strip.offsetWidth / 2, strip.offsetHeight / 2);
+      }
+    };
+    strip.ondragend = () => {
+      handleArmedForDrag = false;
+      strip.draggable = false;
+      strip.classList.remove('dragging-card');
+      container.querySelectorAll('.channel-strip').forEach(s => s.classList.remove('drag-over'));
+    };
+    strip.ondragover = (e) => {
+      if (draggedChIdx === null) return;
+      e.preventDefault();
+      strip.classList.add('drag-over');
+    };
     strip.ondragleave = () => strip.classList.remove('drag-over');
     strip.ondrop = (e) => {
+      if (draggedChIdx === null) return;
       e.preventDefault();
       strip.classList.remove('drag-over');
+      strip.classList.remove('dragging-card');
+      handleArmedForDrag = false;
+      strip.draggable = false;
       reorderChannels(draggedChIdx, idx);
       draggedChIdx = null;
     };
 
-    dragHandle.addEventListener('touchstart', () => {
-      draggedChIdx = idx;
-      strip.classList.add('drag-over');
-    }, { passive: true });
-    dragHandle.addEventListener('touchmove', (e) => {
+    // Touch / Mobile whole-card floating lift & drop ONLY when holding dragHandle (⋮⋮⋮)
+    let ghostEl = null;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+    dragHandle.addEventListener('touchstart', (e) => {
       const t = e.touches[0];
+      const rect = strip.getBoundingClientRect();
+      draggedChIdx = idx;
+      dragOffsetX = t.clientX - rect.left;
+      dragOffsetY = t.clientY - rect.top;
+
+      ghostEl = strip.cloneNode(true);
+      ghostEl.classList.add('drag-ghost-card');
+      ghostEl.style.width = rect.width + 'px';
+      ghostEl.style.height = rect.height + 'px';
+      ghostEl.style.left = rect.left + 'px';
+      ghostEl.style.top = rect.top + 'px';
+      document.body.appendChild(ghostEl);
+
+      strip.classList.add('dragging-card');
+    }, { passive: true });
+
+    dragHandle.addEventListener('touchmove', (e) => {
+      if (!ghostEl) return;
+      const t = e.touches[0];
+      ghostEl.style.left = (t.clientX - dragOffsetX) + 'px';
+      ghostEl.style.top = (t.clientY - dragOffsetY) + 'px';
+
       const targetStrip = document.elementFromPoint(t.clientX, t.clientY)?.closest('.channel-strip');
       container.querySelectorAll('.channel-strip').forEach(s => s.classList.remove('drag-over'));
-      if (targetStrip) targetStrip.classList.add('drag-over');
+      if (targetStrip && targetStrip !== strip) targetStrip.classList.add('drag-over');
     }, { passive: true });
+
     dragHandle.addEventListener('touchend', (e) => {
+      if (ghostEl) {
+        ghostEl.remove();
+        ghostEl = null;
+      }
+      strip.classList.remove('dragging-card');
       const t = e.changedTouches[0];
       const targetStrip = document.elementFromPoint(t.clientX, t.clientY)?.closest('.channel-strip');
       container.querySelectorAll('.channel-strip').forEach(s => s.classList.remove('drag-over'));
@@ -1925,8 +1990,16 @@ function renderChannels() {
       draggedChIdx = null;
     });
 
-    strip.append(top, devBtn, djRow, playBtn, faderWrap, clipsBtn, nameBtn, timeRow, dragHandle);
+    strip.append(clipsBtn, muteBtn, playBtn, faderWrap, nameBtn, timeRow, dragHandle);
     container.appendChild(strip);
+
+    // Measure available height between Play button and % readout so the volume line spans between them
+    requestAnimationFrame(() => {
+      const boxH = sliderBox.clientHeight;
+      if (boxH > 36) {
+        fader.style.width = Math.max(76, boxH - 4) + 'px';
+      }
+    });
   });
 
   const addCard = document.createElement('div');
@@ -1938,72 +2011,81 @@ function renderChannels() {
   updatePageTotalTimerDisplay();
 }
 
-// ==================== ADD / REPLACE SONGS ====================
+// ==================== FAST ADD / REPLACE SONGS ====================
 document.getElementById('songFileInput').addEventListener('change', async (e) => {
   const files = Array.from(e.target.files || []);
   if (!files.length) return;
+  e.target.value = '';
   const page = getActivePage();
-  showToast('गीत जोड़े जा रहे हैं...');
+  const baseNow = Date.now();
+  const newItems = [];
 
-  for (const file of files) {
-    const fileId = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-    await saveAudioBlob(fileId, file);
-    const wfData = await computeWaveformPeaks(file);
-    let dur = wfData ? wfData.duration : 0;
-
-    if (!dur) {
-      dur = await new Promise((res) => {
-        const a = new Audio(URL.createObjectURL(file));
-        a.onloadedmetadata = () => res(a.duration || 0);
-        a.onerror = () => res(0);
-      });
-    }
-
-    page.channels.push({
-      id: 'ch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const uid = `${baseNow}_${i}_${Math.random().toString(36).slice(2, 6)}`;
+    const fileId = `file_${uid}`;
+    const chId = `ch_${uid}`;
+    const dur = await getMediaDurationFast(file);
+    newItems.push({
+      file,
       fileId,
-      name: file.name.replace(/\.[^/.]+$/, ''),
-      duration: dur,
-      peaks: wfData ? wfData.peaks : null,
-      volume: 100,
-      muted: false,
-      startTime: '',
-      stopTime: '',
-      onlyAtTime: false,
-      clips: [],
-      clipsActive: false
+      ch: {
+        id: chId,
+        fileId,
+        name: file.name.replace(/\.[^/.]+$/, ''),
+        duration: dur,
+        peaks: null,
+        volume: 100,
+        muted: false,
+        startTime: '',
+        stopTime: '',
+        onlyAtTime: false,
+        clips: [],
+        clipsActive: false
+      }
     });
   }
 
-  e.target.value = '';
+  // Push channels and render UI immediately so adding songs feels instant
+  page.channels.push(...newItems.map(x => x.ch));
   saveState();
   renderChannels();
-  showToast(`${files.length} गीत जोड़े गए`);
+  showToast(`${newItems.length} गीत जोड़े गए`);
+
+  // Save to IndexedDB and compute waveform peaks in background
+  for (const item of newItems) {
+    saveAudioBlob(item.fileId, item.file).then(() => {
+      computeWaveformPeaksBackground(item.ch.id, item.file);
+    });
+  }
 });
 
 document.getElementById('replaceFileInput').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file || !replaceTargetChannelId) return;
+  e.target.value = '';
   const found = findChannel(replaceTargetChannelId);
   if (!found) return;
 
   stopChannel(replaceTargetChannelId, 0);
   players.delete(replaceTargetChannelId);
-  await deleteAudioBlob(found.channel.fileId);
+  const oldFileId = found.channel.fileId;
 
-  const newFileId = 'file_' + Date.now();
-  await saveAudioBlob(newFileId, file);
-  const wfData = await computeWaveformPeaks(file);
+  const newFileId = `file_${Date.now()}`;
+  const dur = await getMediaDurationFast(file);
 
   found.channel.fileId = newFileId;
   found.channel.name = file.name.replace(/\.[^/.]+$/, '');
-  found.channel.duration = wfData ? wfData.duration : 0;
-  found.channel.peaks = wfData ? wfData.peaks : null;
+  found.channel.duration = dur;
+  found.channel.peaks = null;
 
-  e.target.value = '';
   saveState();
   renderChannels();
   showToast('गीत बदल दिया गया');
+
+  await deleteAudioBlob(oldFileId);
+  await saveAudioBlob(newFileId, file);
+  computeWaveformPeaksBackground(found.channel.id, file);
 });
 
 // ==================== MODALS ====================
@@ -2090,17 +2172,38 @@ function openChannelModal(ch) {
 
         const targetPageId = wrap.querySelector('#mChPage').value;
         if (targetPageId !== state.activePageId) {
-          const curP = getActivePage();
-          curP.channels = curP.channels.filter(c => c.id !== ch.id);
           const dstP = state.pages.find(p => p.id === targetPageId);
-          if (dstP) dstP.channels.push(ch);
+          if (dstP) {
+            const origBlob = await getAudioBlob(ch.fileId);
+            const newFileId = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            if (origBlob) await saveAudioBlob(newFileId, origBlob);
+            const dupClips = [];
+            for (const c of (ch.clips || [])) {
+              const cBlob = await getAudioBlob(c.fileId);
+              const newClipFileId = 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+              if (cBlob) await saveAudioBlob(newClipFileId, cBlob);
+              dupClips.push({
+                ...structuredClone(c),
+                id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                fileId: newClipFileId,
+                played: false
+              });
+            }
+            dstP.channels.push({
+              ...structuredClone(ch),
+              id: 'ch_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              fileId: newFileId,
+              clips: dupClips
+            });
+            showToast(`"${ch.name}" की कॉपी ${dstP.name} में जोड़ दी गई`);
+          }
         }
 
         saveState();
         closeModal();
         renderChannels();
         if (ch.startTime || ch.stopTime) {
-          showToast('टाइमर सेट हो गया (Lockscreen सक्रिय)');
+          showToast('टाइमर सेट हो गया');
         }
       }
     }
@@ -2115,7 +2218,10 @@ function openClipsModal(ch) {
   wrap.style.gap = '8px';
 
   const topBtns = document.createElement('div');
-  topBtns.className = 'grid-2';
+  topBtns.style.display = 'grid';
+  topBtns.style.gridTemplateColumns = '1fr 1fr';
+  topBtns.style.gap = '8px';
+
   const addBtn = document.createElement('button');
   addBtn.textContent = '+ Add Clip';
   addBtn.onclick = () => document.getElementById('clipFileInput').click();
@@ -2212,7 +2318,6 @@ function openClipsModal(ch) {
       cls: 'active',
       onClick: () => {
         if (previewAudio) previewAudio.pause();
-        // Read latest values from all time inputs before saving
         timeInputs.forEach(({ clip, inp }) => {
           clip.atSec = parseTimeStr(inp.value);
           clip.played = false;
@@ -2332,6 +2437,8 @@ function openPageSettingsModal(page) {
   ]);
 }
 
+
+
 document.getElementById('btnEQ').onclick = () => {
   const wrap = document.createElement('div');
   wrap.style.display = 'flex';
@@ -2394,10 +2501,8 @@ document.getElementById('btnSettings').onclick = () => {
     </div>
     <hr style="border-color:var(--border); width:100%;">
     <div style="font-size:12px; line-height:1.5; color:var(--muted);">
-      <b style="color:var(--text);">About Channel Soundboard v12</b><br>
-      • <b>Features:</b> Multi-channel mixer, Multi-page playlists, Timed Clips with auto-ducking, Crossfade, 5-Band EQ & Bass Boost, Scheduled Timers, Offline IndexedDB storage.<br>
-      • <b>How to play:</b> "+ Add song" से गीत जोड़ें, Play बटन दबाएँ, या Continue / Multiplay चुनें।<br>
-      • <b>Importance:</b> बिना इंटरनेट कार्यक्रमों, सभाओं और डांस इवेंट्स के लिए भरोसेमंद साउंडबोर्ड।<br>
+      <b style="color:var(--text);">Channel Soundboard v12</b><br>
+      • Multi-channel mixer, Multi-page playlists, Timed Clips with auto-ducking, Crossfade, 5-Band EQ & Bass Boost, Scheduled Timers, Offline IndexedDB storage.<br>
       • <b>Creator: Balram Sevak</b>
     </div>
   `;
@@ -2452,16 +2557,6 @@ document.getElementById('btnPageMode').onclick = () => {
   state.pageMode = modes[(modes.indexOf(state.pageMode) + 1) % modes.length];
   saveState();
   updateLeftControls();
-};
-
-document.getElementById('btnMainOut').onclick = () => {
-  playTestBeep(false);
-  showToast('Main आउटपुट सक्रिय (बीप)');
-};
-
-document.getElementById('btnHeadsetOut').onclick = () => {
-  playTestBeep(true);
-  showToast('Headset प्री-लिसन आउटपुट (बीप)');
 };
 
 document.getElementById('btnPageTimer').onclick = () => {
@@ -2547,14 +2642,8 @@ document.getElementById('btnFwd').onclick = () => {
 
 document.getElementById('masterSlider').oninput = (e) => {
   state.masterVol = Number(e.target.value);
+  e.target.style.background = `linear-gradient(to right, var(--accent) 0%, var(--accent) ${state.masterVol}%, var(--slider-track) ${state.masterVol}%, var(--slider-track) 100%)`;
   document.getElementById('masterVal').textContent = state.masterVol + '%';
-  applyAudioSettings();
-  saveState();
-};
-
-document.getElementById('headsetSlider').oninput = (e) => {
-  state.headsetVol = Number(e.target.value);
-  document.getElementById('headsetVal').textContent = state.headsetVol + '%';
   applyAudioSettings();
   saveState();
 };
@@ -2571,6 +2660,15 @@ document.getElementById('headsetSlider').oninput = (e) => {
   document.addEventListener('pointerdown', () => {
     ensureAudioContext();
     updateBackgroundKeepAlive();
+  });
+
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('.v-slider-box').forEach(box => {
+      const inp = box.querySelector('.v-fader');
+      if (inp && box.clientHeight > 40) {
+        inp.style.width = Math.max(80, box.clientHeight - 8) + 'px';
+      }
+    });
   });
 
   if ('serviceWorker' in navigator) {
