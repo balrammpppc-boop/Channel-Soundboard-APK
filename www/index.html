@@ -633,7 +633,7 @@ const EQ_PRESETS = {
 
 function createSilentWavUrl() {
   const sampleRate = 8000;
-  const numSamples = sampleRate;
+  const numSamples = 1600; // 200ms loop so timeupdate pulses frequently in background
   const buffer = new ArrayBuffer(44 + numSamples * 2);
   const view = new DataView(buffer);
   const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
@@ -955,6 +955,7 @@ async function createOrGetPlayer(ch) {
     trackEndWallMs: 0
   };
 
+  try { audio.load(); } catch (e) {}
   audio.addEventListener('ended', () => handleTrackEnded(ch.id));
   audio.addEventListener('timeupdate', () => {
     const curRt = players.get(ch.id);
@@ -1510,7 +1511,8 @@ function checkActiveTracksCompletion(nowMs = Date.now()) {
       }
     }
 
-    if (dur > 0 && (cur >= dur - 0.12 || rt.audio.ended) && !rt.endedHandled) {
+    const wallClockExpired = (dur > 0 && rt.trackEndWallMs > 0 && nowMs >= rt.trackEndWallMs - 80);
+    if ((dur > 0 && (cur >= dur - 0.12 || rt.audio.ended || wallClockExpired)) && !rt.endedHandled) {
       if (state.endMode === 'continue' && !rt.crossfadeTriggered) {
         const nextCh = getNextChannelInSequence(chId);
         if (nextCh) {
