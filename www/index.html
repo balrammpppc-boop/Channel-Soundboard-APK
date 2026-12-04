@@ -39,7 +39,7 @@ svg{display:block;fill:currentColor}
 #pp svg{width:22px;height:22px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .g2 button,#en,#clr,#stb{height:28px;border:1px solid var(--bd);background:transparent;border-radius:14px;font-size:12px;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
-#en{width:100%;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;background:var(--bg)}
+#en{width:100%;appearance:none;-webkit-appearance:none;text-align:center;text-align:last:center;background:var(--bg)}
 [aria-pressed="true"]{background:var(--ac)!important;color:var(--on)!important;border-color:var(--ac)!important}
 .ar{display:flex;gap:6px;align-items:center}
 #tt{flex:1;min-width:0;font-size:11px;color:var(--mu);white-space:nowrap;cursor:pointer}
@@ -82,7 +82,7 @@ svg{display:block;fill:currentColor}
 #pg{flex:none;display:flex;gap:6px;padding:6px 8px 0;overflow-x:auto}
 #pg button{flex:none;height:28px;padding:0 12px;border:1px solid var(--bd);background:transparent;border-radius:14px;font-size:12px;white-space:nowrap}
 #ch{overflow:auto}
-#pm{width:100%;height:28px;border:1px solid var(--bd);border-radius:14px;font-size:12px;padding:0 8px;color:var(--tx);appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;background:var(--bg)}
+#pm{width:100%;height:28px;border:1px solid var(--bd);border-radius:14px;font-size:12px;padding:0 8px;color:var(--tx);appearance:none;-webkit-appearance:none;text-align:center;text-align:last:center;background:var(--bg)}
 .nb{font-size:11px;font-weight:700;color:var(--ac);min-height:13px}
 .du{font-size:9.5px;line-height:11px;text-align:center;white-space:normal;word-break:break-all}
 .cb,.cu{height:22px;border:0;border-radius:11px;background:var(--dk);font-size:10.5px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -200,7 +200,7 @@ function mk(s){
  let a=A.get(s.id);if(a)return a;
  a=new Audio();a.preload='auto';a.src=URL.createObjectURL(s.blob);a._s=s;a._f=0;a._out=false;
  if(s.dev){try{a._sk=a.setSinkId(s.dev).catch(()=>toast('Device for "'+s.name+'" is not available, using default output'))}catch(e){}}
- else try{const c=gctx(),n=c.createMediaElementSource(a),g=c.createGain();g.gain.value=0;n.connect(g);g.connect(bus().inp);a._g=g}catch(e){}
+ else try{const c=gctx(),n=c.createMediaElementSource(a),g=c.createGain();g.gain.value=0;n.connect(g);n.connect(bus().inp);a._g=g}catch(e){}
  a.addEventListener('ended',()=>ended(a));a.addEventListener('play',()=>{clipResume(s);ui()});a.addEventListener('pause',()=>{if(a.ended||a._xfd)clipStop(s);else clipHold(s);ui()});
  a.addEventListener('timeupdate',()=>{
   const t=a.currentTime,d=t-(a._lt||0);a._lt=t;
@@ -227,7 +227,7 @@ function start(s,ms){
  a._out=false;a._xfd=false;if(a.paused)sv(a,0);
  if(a.currentTime<1)(s.clips||[]).forEach(c=>{c._pd=false});
  (a._sk||Promise.resolve()).then(()=>a.play()).catch(()=>{});fade(a,()=>ev(s),ms==null?FD():ms,null);cur=s;ui();setTimeout(msu,120);
- if(mode===2)setTimeout(()=>{const n=nextPick(s);if(n)mk(n)},400);   // get the next song ready, so it can start without a gap
+ if(mode===2)setTimeout(()=>{const n=nextPick(s);if(n)mk(n)},400);
 }
 function out(a,D,cb){a._out=true;fade(a,()=>0,D||FD(),()=>{a.pause();a._out=false;if(cb)cb()})}
 function halt(a){a._f++;a._out=false;a.pause()}
@@ -237,73 +237,90 @@ function sameLane(o,s){return pgMode!=='multi'||(o._s.pg||1)===(s.pg||1)}
 function play(s){
  const a=mk(s);
  if(live(a)){halt(a);ui();return}
- rnd.clear();                    // a song started by hand begins a new run: Continue goes on from here
+ rnd.clear();
  if(!multi)A.forEach(o=>{if(o!==a&&live(o)&&sameLane(o,s))out(o)});
  start(s);
 }
 function pageList(pg){return songs.filter(x=>(x.pg||1)===pg)}
 function othersLive(a){let o=false;A.forEach(x=>{if(x!==a&&live(x)&&(pgMode!=='multi'||(x._s.pg||1)===(a._s.pg||1)))o=true});return o}
 function nextOf(s){
- const L=pageList(s.pg||1),ok=x=>x!==s&&!x.only&&!(A.get(x.id)&&live(A.get(x.id)));   // songs with their own time are skipped
+ const L=pageList(s.pg||1),ok=x=>x!==s&&!x.only&&!(A.get(x.id)&&live(A.get(x.id)));
  if(shuf){const C=L.filter(x=>ok(x)&&!rnd.has(x.id));return C.length?C[Math.floor(Math.random()*C.length)]:null}
  const i=L.indexOf(s);
  for(let j=i+1;j<L.length;j++)if(ok(L[j]))return L[j];
  if(pgMode==='cont'){const k=pages.findIndex(p=>p.id===(s.pg||1));for(let q=k+1;q<pages.length;q++){const C=pageList(pages[q].id).filter(ok);if(C.length)return C[0]}}
- return null;                                          // last song: nothing follows, the player stops
+ return null;
 }
 function nextPick(s){
  const k=s._nx;
  if(k&&songs.includes(k)&&k!==s&&!k.only&&!(A.get(k.id)&&live(A.get(k.id)))&&(!shuf||!rnd.has(k.id)))return k;
  return s._nx=nextOf(s);
 }
-function xfCheck(a){      // start the next song a little before this one ends: crossfade, or no gap at all
- if(mode!==2||a._xfd||!live(a)||!isFinite(a.duration)||!(a.duration>0))return;
- const rem=a.duration-a.currentTime;
- if(rem>Math.max(xfS,0.3))return;
- if(othersLive(a))return;
- const s=a._s,n=nextPick(s);
- if(!n)return;
- const na=mk(n);if(live(na))return;
- a._xfd=true;s._pl=s.dur||s._pl;
- out(a,Math.max(80,rem*1000));
- na.currentTime=0;start(n,xfS>0?xfS*1000:60);
+function getTrackDur(a, s){
+ if(a && isFinite(a.duration) && a.duration > 0) return a.duration;
+ if(s && isFinite(s.dur) && s.dur > 0) return s.dur;
+ return 0;
+}
+function prepareNextSong(s){
+ if(mode!==2 || !s) return null;
+ const n=nextPick(s);
+ if(!n) return null;
+ const na=mk(n);
+ if(na && na.preload !== 'auto') na.preload = 'auto';
+ return n;
+}
+function xfCheck(a){
+ if(mode!==2 || a._xfd || !live(a)) return;
+ const s=a._s;
+ const dur=getTrackDur(a, s);
+ if(!(dur > 0)) return;
+ const rem=dur - a.currentTime;
+ const lead=Math.max(xfS, 2.0);
+ if(rem <= lead + 1.5 && rem > lead){prepareNextSong(s)}
+ if(rem > Math.max(xfS, 0.4)) return;
+ if(othersLive(a)) return;
+ const n=prepareNextSong(s);
+ if(!n) return;
+ const na=mk(n);if(live(na)) return;
+ a._xfd=true;s._pl=s.dur||dur;
+ out(a, Math.max(80, rem*1000));
+ na.currentTime=0;start(n, xfS>0?xfS*1000:60);
+ msu();
 }
 function ended(a){
  const s=a._s;a._out=false;clipStop(s);
- if(a._xfd){a._xfd=false;ui();return}
- if(mode===0){ui();return}
- if(mode===1){a.currentTime=0;a.play().catch(()=>{});return}
- if(othersLive(a)){ui();return}   // another song is still playing: the list carries on when that one ends
+ if(a._xfd){a._xfd=false;ui();msu();return}
+ if(mode===0){ui();msu();return}
+ if(mode===1){a.currentTime=0;a.play().catch(()=>{});msu();return}
+ if(othersLive(a)){ui();msu();return}
  nextAfter(s);
 }
-function nextAfter(s){const n=nextPick(s);if(!n){ui();return}const na=mk(n);if(live(na)){ui();return}na.currentTime=0;start(n)}
+function nextAfter(s){const n=nextPick(s);if(!n){ui();msu();return}const na=mk(n);if(live(na)){ui();msu();return}na.currentTime=0;start(n);msu()}
 
-/* Lockscreen & Background: Silent/Muted track ke baad agla geet chalane ka code */
-function silentNextWatchdog() {
-  if (mode !== 2 || !cur) return;
-  const a = A.get(cur.id);
-  if (!a || a.paused || a._xfd) return;
-
-  const isSilentOrMuted = cur.mute || ev(cur) <= 0;
-  const dur = a.duration;
-  if (!isFinite(dur) || !(dur > 0)) return;
-
-  const rem = dur - a.currentTime;
-  if (isSilentOrMuted && rem <= 0.25) {
-    if (othersLive(cur)) return;
-    a._xfd = true;
-    cur._pl = cur.dur || cur._pl;
-    halt(a);
-    nextAfter(cur);
+function durationNextWatchdog(){
+ if(mode !== 2) return;
+ A.forEach((a, id)=>{
+  const s=a && a._s;
+  if(!s || !live(a) || a._xfd) return;
+  const dur=getTrackDur(a, s);
+  if(!(dur > 0)) return;
+  const rem=dur - a.currentTime;
+  if(rem <= 2.5 && rem > 0.4){prepareNextSong(s)}
+  if(rem <= 0.25){
+   if(othersLive(a)) return;
+   a._xfd=true;
+   s._pl=s.dur||dur;
+   halt(a);
+   nextAfter(s);
   }
+ });
 }
-
 const _origKaSync = typeof kaSync === 'function' ? kaSync : () => {};
-kaSync = function () {
-  silentNextWatchdog();
-  _origKaSync();
+kaSync = function(){
+ durationNextWatchdog();
+ _origKaSync();
 };
-setInterval(silentNextWatchdog, 500);
+setInterval(durationNextWatchdog, 400);
 
 function go(dir){
  const L=pageList(cur?(cur.pg||1):curPg);if(!L.length)return;
@@ -318,10 +335,9 @@ function go(dir){
  const t=A.get(s.id);if(t)t.currentTime=0;
  start(s);
 }
-/* Clips: short sounds (dialogues, announcements) that play at set times of a song, even when the song is muted */
-function clipHold(s){if(s._cpEl&&!s._cpEl.paused){s._cpEl.pause();s._cpRes=true}}       // song paused: the clip pauses too
-function clipResume(s){if(s._cpEl&&s._cpRes){s._cpRes=false;s._cpEl.play().catch(()=>{})}}  // song plays again: the clip goes on
-function clipStop(s){                                  // the song's time is over: clip stops and its timers become inactive
+function clipHold(s){if(s._cpEl&&!s._cpEl.paused){s._cpEl.pause();s._cpRes=true}}
+function clipResume(s){if(s._cpEl&&s._cpRes){s._cpRes=false;s._cpEl.play().catch(()=>{})}}
+function clipStop(s){
  if(s._cpEl){s._cpEl.pause();try{URL.revokeObjectURL(s._cpEl.src)}catch(e){}s._cpEl=null}
  s._cp=false;s._cpRes=false;s._dk=1;
  if(s.clipsOn){s.clipsOn=false;save(s)}
@@ -341,7 +357,6 @@ function playClip(s,c){
  s._dk=duckS;if(a&&live(a))fade(a,()=>ev(s),250,null);
  el.onended=back;el.onerror=back;el.play().catch(back);
 }
-/* Waveform */
 async function peaks(s){
  if(s._pk!==undefined)return s._pk;
  s._pk=null;
@@ -402,7 +417,6 @@ if('mediaSession' in navigator){
  h('seekbackward',()=>seekBy(-10));h('seekforward',()=>seekBy(10));
  h('seekto',d=>{const a=cur&&A.get(cur.id);if(a&&isFinite(d.seekTime))a.currentTime=d.seekTime});
 }
-/* Channels */
 function paint(c,s){const v=s?s.vol:1;c.querySelector('.fl').style.height=v*100+'%';c.querySelector('.kn').style.bottom=v*100+'%';c.querySelector('.pc').textContent=Math.round(v*100)+'%'}
 function fader(c,s){
  const f=c.querySelector('.fd');let on=false;
@@ -423,7 +437,7 @@ function strip(s){
 function render(){
  const g=$('#ch');g.textContent='';pageList(curPg).forEach(s=>g.append(strip(s)));g.append(strip(null));total();labels();pgBar();
 }
-function labels(){      // song number, its own time / time of all songs up to it
+function labels(){
  let sum=0,i=0;
  document.querySelectorAll('#ch .c[data-id]').forEach(c=>{
   const s=songs.find(x=>x.id===+c.dataset.id);if(!s)return;
@@ -462,7 +476,6 @@ $('#ch').addEventListener('click',e=>{
  else if(e.target.closest('.pb'))play(s);
  else if(e.target.closest('.dv'))openDev(s);
 });
-/* Transport */
 function seekBy(d){const a=cur&&A.get(cur.id);if(!a||!a.duration)return;a.currentTime=Math.max(0,Math.min(a.duration,a.currentTime+d))}
 function hold(b,dir){
  let t,iv,hd=false,down=false;
@@ -488,7 +501,7 @@ $('#mx').onclick=()=>{
 };
 $('#sh').onclick=()=>{shuf=!shuf;lsv('css',shuf?'1':'0');ui()};
 $('#en').onchange=e=>{mode=+e.target.value;lsv('csm',mode);ui()};
-function vfader(el,get,set,inset){      // standing fader; inset keeps the knob inside the slot
+function vfader(el,get,set,inset){
  const L=el.querySelector('.fl'),K=el.querySelector('.kn'),I=inset||0;let on=false;
  const paint=()=>{const v=get();if(L)L.style.height=v*100+'%';K.style.bottom=I?'calc('+I+'px + '+v+' * (100% - '+2*I+'px))':v*100+'%'};
  const f=e=>{const r=el.getBoundingClientRect();set(Math.max(0,Math.min(1,1-(e.clientY-r.top-I)/Math.max(1,r.height-2*I))));paint()};
@@ -497,7 +510,7 @@ function vfader(el,get,set,inset){      // standing fader; inset keeps the knob 
  el.onpointerup=el.onpointercancel=()=>{on=false};
  paint();return paint;
 }
-function hfader(el,get,set){           // lying fader (phones)
+function hfader(el,get,set){
  const L=el.querySelector('.hl'),K=el.querySelector('.hk');let on=false;
  const paint=()=>{const v=get();L.style.width=v*100+'%';K.style.left=v*100+'%'};
  const f=e=>{const r=el.getBoundingClientRect();set(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)));paint()};
@@ -513,7 +526,6 @@ PM.push(vfader($('#mvf'),()=>mvol,setM,14),hfader($('#mvh'),()=>mvol,setM));
 PH.push(vfader($('#hvf'),()=>headLv,setH,14),hfader($('#hvh'),()=>headLv,setH));
 document.querySelectorAll('.hvp').forEach(e=>e.textContent=Math.round(headLv*100)+'%');
 $('#pm').value=pgMode;$('#pm').onchange=e=>{pgMode=e.target.value;lsv('cs_pm',pgMode)};
-/* Timers: global stop time + per-song start/stop times */
 function label(){}
 function tick(){
  if(!endAt)return;
@@ -541,7 +553,6 @@ function sched(){
   }
  });
 }
-/* Keep the page awake while a scheduled start is waiting (phone locked / screen off) */
 function kaEl(){
  if(ka)return ka;
  const sr=8000,n=sr*2,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
@@ -564,13 +575,11 @@ function kaSync(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sweep();msu()});
 function sweep(){tick();sched();kaSync()}
 setInterval(sweep,1000);
-/* Sheets (timer, equalizer, channel menu, sound device) */
 function sheet(h){const m=$('#md');m.innerHTML='<div class="bx">'+h+'</div>';m.hidden=false}
 function shut(){$('#md').hidden=true;SEL=null}
 const sTm=()=>'<h3>Stop everything at</h3><div class="ln"><input id="ct" class="in" type="time" aria-label="Stop time"><button class="sb" data-a="set">Set</button></div><button class="sb" data-a="cx">Cancel timer</button><button class="sb" data-a="x">Close</button>';
 const sEq=()=>'<h3>Equalizer</h3><div class="pl">'+PRE.map((p,i)=>'<button data-a="pre" data-i="'+i+'" aria-pressed="'+(i===ep)+'">'+p[0]+'</button>').join('')+'</div><div class="ln"><button class="sb" data-a="bb" aria-pressed="'+bo+'">Bass boost</button><input id="bl" type="range" min="0" max="12" step="1" value="'+bl+'"><span id="bt" class="lb">+'+bl+' dB</span></div><button class="sb" data-a="x">Close</button>';
 const sCh=s=>'<h3>'+esc(s.name)+'</h3><div class="ln"><span class="lb">Start</span><input class="in" type="time" data-t="s" value="'+(s.startAt||'')+'"><span class="lb">Stop</span><input class="in" type="time" data-t="e" value="'+(s.stopAt||'')+'"></div><button class="sb" data-a="clt">Clear start/stop times</button><label class="ln"><input type="checkbox" data-o="1"'+(s.only?' checked':'')+'><span class="lb">Only at its own time (Continue and Shuffle skip this song)</span></label><div class="ln"><span class="lb">Page</span><select class="in" data-mp="1">'+pages.map(p=>'<option value="'+p.id+'"'+((s.pg||1)===p.id?' selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select></div><div class="ln"><button class="sb" data-a="rp">Replace song</button><button class="sb" data-a="del">Delete</button></div><button class="sb" data-a="x">Close</button>';
-/* Hold the grip under a song and drag it left or right to move it */
 $('#ch').addEventListener('pointerdown',e=>{
  const h=e.target.closest('.dg');if(!h)return;
  const c=h.closest('.c');if(!c||!c.dataset.id)return;
@@ -735,7 +744,6 @@ $('#md').addEventListener('input',e=>{
  if(e.target.id!=='bl')return;
  bl=+e.target.value;bo=bl>0;lsv('csl',bl);lsv('csb',bo?'1':'0');applyFx();$('#bt').textContent='+'+bl+' dB';
 });
-/* Adding, replacing, clearing songs */
 function dur(b){return new Promise(r=>{const a=new Audio(),u=URL.createObjectURL(b);const f=v=>{URL.revokeObjectURL(u);r(v)};a.preload='metadata';a.onloadedmetadata=()=>f(isFinite(a.duration)?a.duration:0);a.onerror=()=>f(0);setTimeout(()=>f(0),8000);a.src=u})}
 function total(){const L=pageList(curPg),T=L.reduce((x,s)=>x+(s.dur||0),0),P=L.reduce((x,s)=>x+Math.min(s._pl||0,s.dur||0),0);$('#tt').textContent='⏱ '+fmt(P)+' / '+fmt(T)}
 $('#tt').onclick=()=>{songs.forEach(x=>{x._pl=0});rnd.clear();total();toast('Played time reset')};
@@ -778,14 +786,12 @@ $('#clr').onclick=async()=>{
  songs.forEach(s=>{if(!pages.some(p=>p.id===(s.pg||1)))s.pg=pages[0].id});
  render();ui();label();draw();fixDur();outLbl();
 })();
-/* PWA: offline + install (phone and computer) + keep songs safe + keyboard */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 let dip=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#ins').hidden=false});
 addEventListener('appinstalled',()=>{dip=null;$('#ins').hidden=true});
 $('#ins').onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(e){}dip=null;$('#ins').hidden=true};
 addEventListener('keydown',e=>{const t=e.target.tagName;if(t==='INPUT'||t==='SELECT')return;if(e.code==='Space'&&t==='BODY'){e.preventDefault();$('#pp').click()}else if(e.key==='ArrowRight')seekBy(10);else if(e.key==='ArrowLeft')seekBy(-10)});
-/* Android app: keep playing (and keep scheduled start times) while the screen is off or locked */
 const BG=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.BackgroundMode;
 let bgOn=false;
 function bgSync(){
@@ -801,7 +807,6 @@ function bgSync(){
  }else BG.disable().catch(()=>{});
 }
 if(BG){const _ks=kaSync;kaSync=function(){_ks();bgSync()};setInterval(bgSync,3000)}
- /* Layout tweak for phones: one line with Continue | Stop page | Settings, bigger Master/Level faders */
 (function(){
  const st=document.createElement('style');
  st.textContent='.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}.g3 #en,.g3 #pm,.g3 #stb{height:28px;width:100%;min-width:0;font-size:11px;padding:0 4px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}@media (hover:none) and (pointer:coarse){.hf{height:40px;margin:0 13px}.hf::before,.hl{top:14px;height:12px;border-radius:6px}.hk{top:2px;width:26px;height:36px;margin-left:-13px;border-radius:8px}.hm .ms,.hm .ms2{font-size:14px;gap:8px}}';
